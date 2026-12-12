@@ -1,1 +1,33 @@
-QGVjaG8gb2ZmCmNoY3AgNjUwMDEgPm51bApjZCAvZCAlfmRwMAp0aXRsZSDYqtiz2LfZitioIE5FWFVTCmVjaG8gPT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0KZWNobyAgINiq2LPYt9mK2KggTkVYVVMgLSDZhdiz2KfYudivINin2YTYqtiv2KfZiNmECmVjaG8gPT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0KZWNoby4Kc2V0ICJQWT0iCndoZXJlIHB5ID5udWwgMj5udWwgJiYgc2V0ICJQWT1weSAtMyIKaWYgbm90IGRlZmluZWQgUFkgKAogIHdoZXJlIHB5dGhvbiA+bnVsIDI+bnVsICYmIHB5dGhvbiAtYyAiaW1wb3J0IHN5cyIgPm51bCAyPm51bCAmJiBzZXQgIlBZPXB5dGhvbiIKKQppZiBub3QgZGVmaW5lZCBQWSAoCiAgZWNobyBQeXRob24g2YXYtCDZhdiq2LPYt9ioLiDZh9mB2KrYrdmE2YMg2LXZgdit2Kkg2KfZhNiq2K3ZhdmK2YQuCiAgZWNobyDZhtiy2ZHZhCBQeXRob24gMy4xMiDZiNi52YTZkdmFINi52YTZiSAiQWRkIHB5dGhvbi5leGUgdG8gUEFUSCIg2YjYqNi52K/ZitmGINi02LrZkdmEIGluc3RhbGwuYmF0INiq2KfZhtmKLgogIHN0YXJ0IGh0dHBzOi8vd3d3LnB5dGhvbi5vcmcvZG93bmxvYWRzL3dpbmRvd3MvCiAgcGF1c2UKICBleGl0IC9iIDEKKQppZiBub3QgZXhpc3QgLnZlbnYgKAogIGVjaG8gWzEvM10g2KjYudmF2YQg2KjZitim2Kkg2KjYp9mK2KvZiNmGLi4uCiAgJVBZJSAtbSB2ZW52IC52ZW52IHx8IChlY2hvINmB2LTZhCAmIHBhdXNlICYgZXhpdCAvYiAxKQopCmVjaG8gWzIvM10g2KjYs9i32ZHYqCDYp9mE2YXZg9iq2KjYp9iqICjYo9mI2YQg2YXYsdipINmF2YXZg9mGINiq2KfYrtivINmI2YLYqiDYrdiz2Kgg2LPYsdi52Kkg2KfZhNmG2KopLi4uCi52ZW52XFNjcmlwdHNccHl0aG9uLmV4ZSAtbSBwaXAgaW5zdGFsbCAtLXVwZ3JhZGUgcGlwID5udWwKLnZlbnZcU2NyaXB0c1xweXRob24uZXhlIC1tIHBpcCBpbnN0YWxsIC1yIHJlcXVpcmVtZW50cy50eHQgfHwgKGVjaG8g2YHYtNmEINin2YTYqtiz2LfZitioLiDYp9iq2KPZg9ivINmF2YYg2KfZhNmG2Kog2YjYrNix2Kgg2KrYp9mG2YouICYgcGF1c2UgJiBleGl0IC9iIDEpCmVjaG8gWzMvM10g2KjYudmF2YQg2KfZhNij2YrZgtmI2YbYp9iqLi4uCi52ZW52XFNjcmlwdHNccHl0aG9uLmV4ZSB3aW5kb3dzXG1ha2VfaWNvbi5weSA+bnVsCnBvd2Vyc2hlbGwgLU5vUHJvZmlsZSAtRXhlY3V0aW9uUG9saWN5IEJ5cGFzcyAtRmlsZSAiJX5kcDB3aW5kb3dzXGNyZWF0ZV9zaG9ydGN1dHMucHMxIgplY2hvLgplY2hvIOKchSDYrtmE2LXZhtinISDYp9mB2KrYrSBORVhVUyDZhdmGINij2YrZgtmI2YbYqSBORVhVU19UUkFERSDYudmE2Ykg2KfZhNiv2YrYs9mD2KrZiNioLgpwYXVzZQo=
+@echo off
+chcp 65001 >nul
+cd /d %~dp0
+title تسطيب NEXUS
+echo ===============================================
+echo   تسطيب NEXUS - مساعد التداول
+echo ===============================================
+echo.
+set "PY="
+where py >nul 2>nul && set "PY=py -3"
+if not defined PY (
+  where python >nul 2>nul && python -c "import sys" >nul 2>nul && set "PY=python"
+)
+if not defined PY (
+  echo Python مش متسطب. هفتحلك صفحة التحميل.
+  echo نزّل Python 3.12 وعلّم على "Add python.exe to PATH" وبعدين شغّل install.bat تاني.
+  start https://www.python.org/downloads/windows/
+  pause
+  exit /b 1
+)
+if not exist .venv (
+  echo [1/3] بعمل بيئة بايثون...
+  %PY% -m venv .venv || (echo فشل & pause & exit /b 1)
+)
+echo [2/3] بسطّب المكتبات (أول مرة ممكن تاخد وقت حسب سرعة النت)...
+.venv\Scripts\python.exe -m pip install --upgrade pip >nul
+.venv\Scripts\python.exe -m pip install -r requirements.txt || (echo فشل التسطيب. اتأكد من النت وجرب تاني. & pause & exit /b 1)
+echo [3/3] بعمل الأيقونات...
+.venv\Scripts\python.exe windows\make_icon.py >nul
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0windows\create_shortcuts.ps1"
+echo.
+echo ✅ خلصنا! افتح NEXUS من أيقونة NEXUS_TRADE على الديسكتوب.
+pause

@@ -167,3 +167,24 @@ def test_live_chart_symbols():
     assert tv_symbol("GOLD") == "OANDA:XAUUSD"
     assert tv_symbol("sol") == "BINANCE:SOLUSDT"
     assert "BINANCE:BTCUSDT" in widget_html("BTC", "1m")
+
+
+def test_claude_brain(monkeypatch, tmp_path):
+    from trade_agent import claude_brain, jarvis
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setattr(claude_brain, "SECRETS", tmp_path / "s.json")
+    assert claude_brain.load_key() == ""
+    claude_brain.save_key("  sk-test  ")
+    assert claude_brain.load_key() == "sk-test"
+    msgs = claude_brain._clean_history(
+        [{"role": "assistant", "content": "أهلًا"}, {"role": "user", "content": "س"}, {"role": "assistant", "content": "ج"}], "سؤال")
+    assert msgs[0]["role"] == "user" and msgs[-1] == {"role": "user", "content": "سؤال"}
+    seen = {}
+
+    def fake(q, h, system, key=None, effort="medium"):
+        seen["system"] = system
+        return "رد Claude"
+    monkeypatch.setattr(claude_brain, "ask_claude", fake)
+    monkeypatch.setattr(jarvis, "analyze", lambda s, tf="1d": analyze_df(make_df(0.003), resolve(s), tf))
+    r = jarvis.respond("ايه رأيك في الذهب على المدى الطويل وازاي افكر فيه", use_claude=True, claude_key="k")
+    assert "رد Claude" in r.text and "NEXUS_TRADE" in seen["system"] and "بيانات السوق" in seen["system"]

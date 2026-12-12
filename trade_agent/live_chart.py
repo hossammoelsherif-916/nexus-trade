@@ -1,1 +1,46 @@
-IiIi2LTYp9ix2Kog2YTYp9mK2YEg2LLZiiBCaW5hbmNl2Iwg2KjYp9iz2KrYrtiv2KfZhSDZiNmK2K/YrNiqIFRyYWRpbmdWaWV3INin2YTZhdis2KfZhtmK2KkgKNij2LPYudin2LEg2YTYrdi42YrYqSDZiNmD2YQg2KfZhNmB2LHZitmF2KfYqikuIiIiCgppbXBvcnQganNvbgoKZnJvbSAuYXNzZXRzIGltcG9ydCByZXNvbHZlCgpUVl9TWU1CT0xTID0gewogICAgIkdPTEQiOiAiT0FOREE6WEFVVVNEIiwgICAgICMg2KfZhNiw2YfYqCDZgdmI2LHZiiAoU3BvdCkKICAgICJTSUxWRVIiOiAiT0FOREE6WEFHVVNEIiwgICAjINin2YTZgdi22Kkg2YHZiNix2YoKICAgICJPSUwiOiAiVFZDOlVTT0lMIiwgICAgICAgICAjINiu2KfZhSDYo9mF2LHZitmD2YoKICAgICJCUkVOVCI6ICJUVkM6VUtPSUwiLCAgICAgICAjINio2LHZhtiqCn0KClRWX0lOVEVSVkFMUyA9IHsiMW0iOiAiMSIsICI1bSI6ICI1IiwgIjE1bSI6ICIxNSIsICIzMG0iOiAiMzAiLCAiMWgiOiAiNjAiLCAiNGgiOiAiMjQwIiwgIjFkIjogIkQiLCAiMXciOiAiVyJ9CgoKZGVmIHR2X3N5bWJvbChzeW1ib2w6IHN0cikgLT4gc3RyOgogICAgYSA9IHJlc29sdmUoc3ltYm9sKQogICAgcmV0dXJuIFRWX1NZTUJPTFMuZ2V0KGEua2V5LCBmIkJJTkFOQ0U6e2Eua2V5fVVTRFQiKQoKCmRlZiB3aWRnZXRfaHRtbChzeW1ib2w6IHN0ciwgdGltZWZyYW1lOiBzdHIgPSAiMWgiLCBoZWlnaHQ6IGludCA9IDc4MCwgdGhlbWU6IHN0ciA9ICJkYXJrIikgLT4gc3RyOgogICAgIyDZhdmC2KfYsyDYq9in2KjYqiDYqNiv2YQgYXV0b3NpemU6INin2YTZiNmK2K/YrNiqINis2YjZhyDYqtio2YjZitioINmF2K7ZgdmKINmD2KfZhiDYqNmK2YLZitizINmG2YHYs9mHINi62YTYtyDZiNmK2LfZhNi5INi02LHZiti3INix2YHZiti5CiAgICBjZmcgPSB7CiAgICAgICAgImF1dG9zaXplIjogRmFsc2UsCiAgICAgICAgIndpZHRoIjogIjEwMCUiLAogICAgICAgICJoZWlnaHQiOiBoZWlnaHQsCiAgICAgICAgInN5bWJvbCI6IHR2X3N5bWJvbChzeW1ib2wpLAogICAgICAgICJpbnRlcnZhbCI6IFRWX0lOVEVSVkFMUy5nZXQodGltZWZyYW1lLCAiNjAiKSwKICAgICAgICAidGltZXpvbmUiOiAiQWZyaWNhL0NhaXJvIiwKICAgICAgICAidGhlbWUiOiB0aGVtZSwKICAgICAgICAic3R5bGUiOiAiMSIsCiAgICAgICAgImxvY2FsZSI6ICJhcl9BRSIsCiAgICAgICAgImFsbG93X3N5bWJvbF9jaGFuZ2UiOiBUcnVlLAogICAgICAgICJoaWRlX3NpZGVfdG9vbGJhciI6IEZhbHNlLAogICAgICAgICJzdHVkaWVzIjogWyJTVEQ7UlNJIiwgIlNURDtNQUNEIl0sCiAgICAgICAgInN1cHBvcnRfaG9zdCI6ICJodHRwczovL3d3dy50cmFkaW5ndmlldy5jb20iLAogICAgfQogICAgcmV0dXJuIGYiIiIKPHN0eWxlPmh0bWwsYm9keXt7bWFyZ2luOjA7cGFkZGluZzowO2JhY2tncm91bmQ6IzBlMTExN319PC9zdHlsZT4KPGRpdiBjbGFzcz0idHJhZGluZ3ZpZXctd2lkZ2V0LWNvbnRhaW5lciIgc3R5bGU9ImhlaWdodDp7aGVpZ2h0fXB4O3dpZHRoOjEwMCUiPgogIDxkaXYgY2xhc3M9InRyYWRpbmd2aWV3LXdpZGdldC1jb250YWluZXJfX3dpZGdldCIgc3R5bGU9ImhlaWdodDp7aGVpZ2h0fXB4O3dpZHRoOjEwMCUiPjwvZGl2PgogIDxzY3JpcHQgdHlwZT0idGV4dC9qYXZhc2NyaXB0IiBzcmM9Imh0dHBzOi8vczMudHJhZGluZ3ZpZXcuY29tL2V4dGVybmFsLWVtYmVkZGluZy9lbWJlZC13aWRnZXQtYWR2YW5jZWQtY2hhcnQuanMiIGFzeW5jPgogIHtqc29uLmR1bXBzKGNmZyl9CiAgPC9zY3JpcHQ+CjwvZGl2PiIiIgo=
+"""شارت لايف زي Binance، باستخدام ويدجت TradingView المجانية (أسعار لحظية وكل الفريمات)."""
+
+import json
+
+from .assets import resolve
+
+TV_SYMBOLS = {
+    "GOLD": "OANDA:XAUUSD",     # الذهب فوري (Spot)
+    "SILVER": "OANDA:XAGUSD",   # الفضة فوري
+    "OIL": "TVC:USOIL",         # خام أمريكي
+    "BRENT": "TVC:UKOIL",       # برنت
+}
+
+TV_INTERVALS = {"1m": "1", "5m": "5", "15m": "15", "30m": "30", "1h": "60", "4h": "240", "1d": "D", "1w": "W"}
+
+
+def tv_symbol(symbol: str) -> str:
+    a = resolve(symbol)
+    return TV_SYMBOLS.get(a.key, f"BINANCE:{a.key}USDT")
+
+
+def widget_html(symbol: str, timeframe: str = "1h", height: int = 780, theme: str = "dark") -> str:
+    # مقاس ثابت بدل autosize: الويدجت جوه تبويب مخفي كان بيقيس نفسه غلط ويطلع شريط رفيع
+    cfg = {
+        "autosize": False,
+        "width": "100%",
+        "height": height,
+        "symbol": tv_symbol(symbol),
+        "interval": TV_INTERVALS.get(timeframe, "60"),
+        "timezone": "Africa/Cairo",
+        "theme": theme,
+        "style": "1",
+        "locale": "ar_AE",
+        "allow_symbol_change": True,
+        "hide_side_toolbar": False,
+        "studies": ["STD;RSI", "STD;MACD"],
+        "support_host": "https://www.tradingview.com",
+    }
+    return f"""
+<style>html,body{{margin:0;padding:0;background:#0e1117}}</style>
+<div class="tradingview-widget-container" style="height:{height}px;width:100%">
+  <div class="tradingview-widget-container__widget" style="height:{height}px;width:100%"></div>
+  <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>
+  {json.dumps(cfg)}
+  </script>
+</div>"""

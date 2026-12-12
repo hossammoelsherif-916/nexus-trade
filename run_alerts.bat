@@ -1,1 +1,6 @@
-QGVjaG8gb2ZmCmNoY3AgNjUwMDEgPm51bApjZCAvZCAlfmRwMAp0aXRsZSBORVhVU19UUkFERSBBbGVydHMKLnZlbnZcU2NyaXB0c1xweXRob24uZXhlIC1tIHRyYWRlX2FnZW50IGFsZXJ0cwpwYXVzZQo=
+@echo off
+chcp 65001 >nul
+cd /d %~dp0
+title NEXUS_TRADE Alerts
+.venv\Scripts\python.exe -m trade_agent alerts
+pause

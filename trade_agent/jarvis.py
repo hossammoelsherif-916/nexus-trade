@@ -1,4 +1,4 @@
-"""جارفيس: مساعد بالشات. بتكلمه عادي ("حلل الذهب"، "هات صفقات"، "نسبة نجاح البيتكوين")
+"""NEXUS: مساعد بالشات. بتكلمه عادي ("حلل الذهب"، "هات صفقات"، "نسبة نجاح البيتكوين")
 وهو يشغّل الأداة المناسبة ويرد عليك.
 
 الأوامر بيفهمها لوحده من غير إنترنت. ولو سألته سؤال عام ("يعني إيه وقف خسارة؟")
@@ -29,7 +29,7 @@ INTENTS = {
 
 GREETINGS = ["السلام", "سلام", "اهلا", "أهلا", "هاي", "hello", "hi", "مرحبا", "صباح", "مساء"]
 
-HELP_TEXT = """أنا جارفيس، مساعدك في التداول (Spot بس). جرب تقولّي:
+HELP_TEXT = """أنا NEXUS، مساعدك في التداول (Spot بس). جرب تقولّي:
 - **حلل الذهب** أو **حلل BTC**: تحليل كامل مع شارت.
 - **هات اقتراحات**: أرتبلك الأصول من الأحسن للأسوأ.
 - **فيه صفقات؟** أو **صفقات الفضة**: صفقات جاهزة بالأرقام.
@@ -39,7 +39,7 @@ HELP_TEXT = """أنا جارفيس، مساعدك في التداول (Spot بس
 ⚠️ أنا بحلل وبقترح بس، ومش بنفذ أي صفقة. القرار قرارك."""
 
 SYSTEM_PROMPT = (
-    "إنت جارفيس، مساعد تداول للمبتدئين بتتكلم عامية مصرية بسيطة وبجمل قصيرة. "
+    "إنت NEXUS، مساعد تداول للمبتدئين بتتكلم عامية مصرية بسيطة وبجمل قصيرة. "
     "المستخدم بيتداول Spot بس (من غير رافعة ولا بيع على المكشوف) على الذهب والفضة والبترول والكريبتو. "
     "اشرح ببساطة، ومتوعدش أبدًا بمكسب مضمون أو نسبة نجاح عالية، وفكّره بوقف الخسارة وإنه ميخاطرش بأكتر من 1% في الصفقة. "
     "متديش توصية شراء أو بيع لأصل معين من دماغك: لو سأل عن أصل قوله يكتب 'حلل' واسم الأصل. "
@@ -148,6 +148,33 @@ def _backtest_reply(symbols: list[str], tf: str, min_conf: int) -> Reply:
     return Reply("\n".join(lines))
 
 
+CLAUDE_SYSTEM = (
+    "اسمك NEXUS_TRADE، مساعد تداول ذكي للمبتدئين، بتتكلم عامية مصرية بسيطة وواضحة. "
+    "المستخدم بيتداول Spot بس (من غير رافعة ولا بيع على المكشوف) على الذهب والفضة والبترول والكريبتو، "
+    "والأداة بتحلل وتقترح بس ومش بتنفذ صفقات. "
+    "اشرح المفاهيم ببساطة وبأمثلة، ولما يكون عندك بيانات سوق حقيقية تحت استخدمها وقول إنها من آخر تحليل. "
+    "متوعدش أبدًا بمكسب مضمون أو نسبة نجاح عالية، وفكّره دايمًا بوقف الخسارة وإنه ميخاطرش بأكتر من 1% في الصفقة. "
+    "متخترعش أسعار أو أخبار مش عندك. لو محتاج تحليل أصل معين قوله يكتب 'حلل' واسم الأصل. "
+    "ردودك قصيرة ومنظمة (نقط لو محتاج). ده مش نصيحة مالية."
+)
+
+
+def _market_context(symbols: list[str], tf: str) -> str:
+    """بيانات حقيقية من التحليل عشان Claude يرد بناءً عليها."""
+    lines = []
+    for sym in symbols[:3]:
+        try:
+            a = analyze(sym, tf)
+        except Exception:  # noqa: BLE001
+            continue
+        lines.append(
+            f"- {a.name_ar} ({a.symbol}) فريم {a.timeframe}: السعر {_fmt(a.price)}، الاتجاه {a.trend}، "
+            f"RSI {a.rsi:.0f} ({a.rsi_state})، دعم {_fmt(a.support)}، مقاومة {_fmt(a.resistance)}، "
+            f"التقييم {a.score}/100. ملاحظات: {'؛ '.join(a.notes)}"
+        )
+    return ("\n\nبيانات السوق الحالية من أدوات التحليل:\n" + "\n".join(lines)) if lines else ""
+
+
 # ---------------- Ollama (اختياري) ----------------
 
 def ollama_models(timeout: float = 1.5) -> list[str]:
@@ -172,7 +199,8 @@ def ask_ollama(question: str, history: list[dict], model: str, timeout: float = 
 
 def respond(
     text: str, tf: str = "1d", capital: float = 1000, risk: float = 1.0, min_conf: int = 65,
-    history: list[dict] | None = None, model: str | None = None,
+    history: list[dict] | None = None, model: str | None = None, use_claude: bool = False,
+    claude_key: str | None = None,
 ) -> Reply:
     text = text.strip()
     if not text:
@@ -197,6 +225,11 @@ def respond(
     if intent is None and any(g in text.lower() for g in GREETINGS) and len(text.split()) <= 4:
         return Reply("أهلًا بيك 👋 " + HELP_TEXT)
 
+    if use_claude:
+        from .claude_brain import ask_claude
+        ctx = _market_context(symbols, tf)
+        return Reply(ask_claude(text, history or [], CLAUDE_SYSTEM + ctx, claude_key)
+                     + "\n\n_(ده كلام عام، مش نصيحة مالية)_")
     if model:
         try:
             return Reply(ask_ollama(text, history or [], model) + "\n\n_(ده كلام عام، مش نصيحة مالية)_")

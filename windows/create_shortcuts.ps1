@@ -1,1 +1,33 @@
-77u/IyDZiti52YXZhCDYo9mK2YLZiNmG2KfYqiBORVhVUyDYudmE2Ykg2KfZhNiv2YrYs9mD2KrZiNioINmI2YHZiiDZgtin2KbZhdipIFN0YXJ0Lgokcm9vdCA9IFNwbGl0LVBhdGggLVBhcmVudCAoU3BsaXQtUGF0aCAtUGFyZW50ICRNeUludm9jYXRpb24uTXlDb21tYW5kLlBhdGgpCiR3aW4gPSBKb2luLVBhdGggJHJvb3QgJ3dpbmRvd3MnCiRpY29uID0gSm9pbi1QYXRoICR3aW4gJ25leHVzLmljbycKJHBzID0gIiRlbnY6U3lzdGVtUm9vdFxTeXN0ZW0zMlxXaW5kb3dzUG93ZXJTaGVsbFx2MS4wXHBvd2Vyc2hlbGwuZXhlIgokc2hlbGwgPSBOZXctT2JqZWN0IC1Db21PYmplY3QgV1NjcmlwdC5TaGVsbAokZGVza3RvcCA9IFtFbnZpcm9ubWVudF06OkdldEZvbGRlclBhdGgoJ0Rlc2t0b3AnKQokc3RhcnRNZW51ID0gSm9pbi1QYXRoIChbRW52aXJvbm1lbnRdOjpHZXRGb2xkZXJQYXRoKCdQcm9ncmFtcycpKSAnTkVYVVNfVFJBREUnCk5ldy1JdGVtIC1JdGVtVHlwZSBEaXJlY3RvcnkgLUZvcmNlIC1QYXRoICRzdGFydE1lbnUgfCBPdXQtTnVsbAojINmG2LTZitmEINij2YrZgtmI2YbYp9iqINin2YTYp9iz2YUg2KfZhNmC2K/ZitmFIChKYXJ2aXMpINmE2Ygg2YXZiNis2YjYr9ipClJlbW92ZS1JdGVtIC1MaXRlcmFsUGF0aCAoSm9pbi1QYXRoICRkZXNrdG9wICdKYXJ2aXMubG5rJykgLUVycm9yQWN0aW9uIFNpbGVudGx5Q29udGludWUKUmVtb3ZlLUl0ZW0gLUxpdGVyYWxQYXRoIChKb2luLVBhdGggKFtFbnZpcm9ubWVudF06OkdldEZvbGRlclBhdGgoJ1Byb2dyYW1zJykpICdKYXJ2aXMnKSAtUmVjdXJzZSAtRm9yY2UgLUVycm9yQWN0aW9uIFNpbGVudGx5Q29udGludWUKCmZ1bmN0aW9uIE5ldy1MaW5rKCRwYXRoLCAkc2NyaXB0LCAkZXh0cmEsICRkZXNjKSB7CiAgICAjIFdTY3JpcHQuU2hlbGwg2YTYpyDZitit2YHYuCDYp9iz2YUg2YXZhNmBINi52LHYqNmK2Iwg2YHZhtit2YHYuCDYqNin2LPZhSDZhdik2YLYqiDYq9mFINmG2LrZitmR2LEg2KfZhNin2LPZhQogICAgJHRtcCA9IEpvaW4tUGF0aCAoU3BsaXQtUGF0aCAkcGF0aCkgKCJuZXh1c190bXBfIiArIFtndWlkXTo6TmV3R3VpZCgpLlRvU3RyaW5nKCdOJykgKyAnLmxuaycpCiAgICAkbCA9ICRzaGVsbC5DcmVhdGVTaG9ydGN1dCgkdG1wKQogICAgJGwuVGFyZ2V0UGF0aCA9ICRwcwogICAgJGwuQXJndW1lbnRzID0gIi1Ob1Byb2ZpbGUgLVdpbmRvd1N0eWxlIEhpZGRlbiAtRXhlY3V0aW9uUG9saWN5IEJ5cGFzcyAtRmlsZSBgIiRzY3JpcHRgIiAkZXh0cmEiCiAgICAkbC5Xb3JraW5nRGlyZWN0b3J5ID0gJHJvb3QKICAgICRsLkljb25Mb2NhdGlvbiA9ICRpY29uCiAgICAkbC5EZXNjcmlwdGlvbiA9ICRkZXNjCiAgICAkbC5TYXZlKCkKICAgIE1vdmUtSXRlbSAtTGl0ZXJhbFBhdGggJHRtcCAtRGVzdGluYXRpb24gJHBhdGggLUZvcmNlCn0KCiRsYXVuY2ggPSBKb2luLVBhdGggJHdpbiAnbGF1bmNoLnBzMScKJHN0b3AgPSBKb2luLVBhdGggJHdpbiAnc3RvcC5wczEnCk5ldy1MaW5rIChKb2luLVBhdGggJGRlc2t0b3AgJ05FWFVTX1RSQURFLmxuaycpICRsYXVuY2ggJycgJ05FWFVTX1RSQURFIC0g2YXYs9in2LnYryDYp9mE2KrYr9in2YjZhCcKTmV3LUxpbmsgKEpvaW4tUGF0aCAkc3RhcnRNZW51ICdORVhVU19UUkFERS5sbmsnKSAkbGF1bmNoICcnICdORVhVU19UUkFERSAtINmF2LPYp9i52K8g2KfZhNiq2K/Yp9mI2YQnCk5ldy1MaW5rIChKb2luLVBhdGggJHN0YXJ0TWVudSAnTkVYVVNfVFJBREUgKNmF2YjYqNin2YrZhCkubG5rJykgJGxhdW5jaCAnLVBob25lJyAn2KrYtNi62YrZhCBORVhVUyDZhNmE2YXZiNio2KfZitmEJwpOZXctTGluayAoSm9pbi1QYXRoICRzdGFydE1lbnUgJ9il2YrZgtin2YEgTkVYVVNfVFJBREUubG5rJykgJHN0b3AgJycgJ9mC2YHZhCBORVhVUycKV3JpdGUtSG9zdCAn2KfYqti52YXZhNiqINin2YTYo9mK2YLZiNmG2KfYqiDYudmE2Ykg2KfZhNiv2YrYs9mD2KrZiNioINmI2YHZiiDZgtin2KbZhdipIFN0YXJ0LicK
+﻿# يعمل أيقونات NEXUS على الديسكتوب وفي قائمة Start.
+$root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
+$win = Join-Path $root 'windows'
+$icon = Join-Path $win 'nexus.ico'
+$ps = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+$shell = New-Object -ComObject WScript.Shell
+$desktop = [Environment]::GetFolderPath('Desktop')
+$startMenu = Join-Path ([Environment]::GetFolderPath('Programs')) 'NEXUS_TRADE'
+New-Item -ItemType Directory -Force -Path $startMenu | Out-Null
+# نشيل أيقونات الاسم القديم (Jarvis) لو موجودة
+Remove-Item -LiteralPath (Join-Path $desktop 'Jarvis.lnk') -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath (Join-Path ([Environment]::GetFolderPath('Programs')) 'Jarvis') -Recurse -Force -ErrorAction SilentlyContinue
+
+function New-Link($path, $script, $extra, $desc) {
+    # WScript.Shell لا يحفظ اسم ملف عربي، فنحفظ باسم مؤقت ثم نغيّر الاسم
+    $tmp = Join-Path (Split-Path $path) ("nexus_tmp_" + [guid]::NewGuid().ToString('N') + '.lnk')
+    $l = $shell.CreateShortcut($tmp)
+    $l.TargetPath = $ps
+    $l.Arguments = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$script`" $extra"
+    $l.WorkingDirectory = $root
+    $l.IconLocation = $icon
+    $l.Description = $desc
+    $l.Save()
+    Move-Item -LiteralPath $tmp -Destination $path -Force
+}
+
+$launch = Join-Path $win 'launch.ps1'
+$stop = Join-Path $win 'stop.ps1'
+New-Link (Join-Path $desktop 'NEXUS_TRADE.lnk') $launch '' 'NEXUS_TRADE - مساعد التداول'
+New-Link (Join-Path $startMenu 'NEXUS_TRADE.lnk') $launch '' 'NEXUS_TRADE - مساعد التداول'
+New-Link (Join-Path $startMenu 'NEXUS_TRADE (موبايل).lnk') $launch '-Phone' 'تشغيل NEXUS للموبايل'
+New-Link (Join-Path $startMenu 'إيقاف NEXUS_TRADE.lnk') $stop '' 'قفل NEXUS'
+Write-Host 'اتعملت الأيقونات على الديسكتوب وفي قائمة Start.'

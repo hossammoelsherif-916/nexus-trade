@@ -6,6 +6,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from trade_agent import alerts as alerts_mod
+from trade_agent import claude_brain
 from trade_agent.analyzer import analyze
 from trade_agent.backtest import backtest
 from trade_agent.confidence import label as conf_label
@@ -17,7 +18,7 @@ from trade_agent.ideas import AVOID, BUY, WAIT, suggest
 from trade_agent.jarvis import HELP_TEXT, ollama_models, respond
 from trade_agent.setups import build_setup, find_setups
 
-st.set_page_config(page_title="جارفيس - مساعد التداول", page_icon="🤖", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="NEXUS_TRADE - مساعد التداول", page_icon="🤖", layout="wide", initial_sidebar_state="collapsed")
 st.markdown(
     "<style>body, .stApp, .stMarkdown, p, li, label, h1, h2, h3 {direction: rtl; text-align: right;}</style>",
     unsafe_allow_html=True,
@@ -42,7 +43,7 @@ def fmt(x: float) -> str:
     return f"{x:,.2f}" if x >= 1 else f"{x:.6g}"
 
 
-st.title("🤖 جارفيس · مساعد التداول (Spot)")
+st.title("🤖 NEXUS_TRADE · مساعد التداول (Spot)")
 with st.expander("⚠️ تنبيه مهم قبل ما تبدأ"):
     st.warning(DISCLAIMER)
 
@@ -61,18 +62,40 @@ with st.sidebar:
     auto = st.checkbox("تحديث تلقائي كل دقيقة (لتبويب التحليل)")
     st.divider()
     models = ollama_models()
-    if models:
+    claude_key = claude_brain.load_key()
+    brain_opts = ["Claude Opus (الأذكى)"] + (["Ollama (مجاني على جهازك)"] if models else []) + ["من غير عقل إضافي"]
+    brain_default = 0 if claude_key or not models else 1
+    brain = st.radio("🧠 عقل NEXUS للأسئلة العامة", brain_opts, index=brain_default)
+    llm = None
+    use_claude = False
+    if brain.startswith("Claude"):
+        if not claude_brain.available():
+            st.warning("مكتبة Claude مش متسطبة. شغّل install.bat تاني.")
+        with st.expander("🔑 مفتاح Claude API", expanded=not claude_key):
+            st.caption(
+                "Claude Opus مدفوع حسب الاستخدام (سنتات قليلة لكل سؤال تقريبًا). "
+                "اعمل حساب على console.anthropic.com، اشحن رصيد صغير، وبعدين من API Keys اعمل مفتاح والصقه هنا. "
+                "المفتاح بيتحفظ على جهازك بس."
+            )
+            new_key = st.text_input("الصق المفتاح هنا", type="password", key="claude_key_in")
+            if st.button("💾 احفظ المفتاح") and new_key.strip():
+                claude_brain.save_key(new_key)
+                st.success("اتحفظ ✅")
+                st.rerun()
+        if claude_key:
+            st.caption("✅ مفتاح Claude محفوظ. اسأل NEXUS أي سؤال في الشات.")
+            use_claude = claude_brain.available()
+    elif brain.startswith("Ollama"):
         default = next((i for i, m in enumerate(models) if "qwen" in m.lower()), 0)
-        llm = st.selectbox("🧠 عقل جارفيس للأسئلة العامة (Ollama)", models, index=default)
+        llm = st.selectbox("موديل Ollama", models, index=default)
     else:
-        llm = None
-        st.caption("🧠 Ollama مش شغال، فجارفيس هيرد على أوامر التداول بس.")
+        st.caption("NEXUS هيرد على أوامر التداول بس.")
     extra = st.text_input("عملات إضافية (مفصولة بفاصلة)", placeholder="PEPE, ARB, SUI")
 
 watch = default_watchlist() + [s.strip().upper() for s in extra.split(",") if s.strip()]
 
 tab0, tab_live, tab_alerts, tab1, tab2, tab3, tab5, tab4 = st.tabs(
-    ["🤖 جارفيس", "📺 شارت لايف", "🔔 التنبيهات", "🔍 1. حلل أصل", "💡 2. اقتراحات", "🎯 3. الصفقات", "📊 4. اختبار تاريخي", "📚 ازاي أستخدمها"]
+    ["🤖 NEXUS", "📺 شارت لايف", "🔔 التنبيهات", "🔍 1. حلل أصل", "💡 2. اقتراحات", "🎯 3. الصفقات", "📊 4. اختبار تاريخي", "📚 ازاي أستخدمها"]
 )
 
 with tab0:
@@ -88,12 +111,12 @@ with tab0:
             st.markdown(m["content"])
             for j, (ca, cs) in enumerate(m.get("charts", [])):
                 st.plotly_chart(price_chart(ca, cs), use_container_width=True, key=f"jc_{i}_{j}")
-    prompt = st.chat_input("اكتب لجارفيس... (مثلًا: حلل الفضة)") or preset
+    prompt = st.chat_input("اكتب لـ NEXUS... (مثلًا: حلل الفضة)") or preset
     if prompt:
         st.session_state.chat.append({"role": "user", "content": prompt})
-        with st.spinner("جارفيس بيفكر..."):
+        with st.spinner("NEXUS بيفكر..."):
             history = [{"role": m["role"], "content": m["content"]} for m in st.session_state.chat[:-1]]
-            r = respond(prompt, tf, capital, risk, min_conf, history, llm)
+            r = respond(prompt, tf, capital, risk, min_conf, history, llm, use_claude, claude_key or None)
         charts = [(r.analysis, r.setup)] if r.analysis is not None else []
         charts += r.extra_charts
         st.session_state.chat.append({"role": "assistant", "content": r.text, "charts": charts})
@@ -108,13 +131,13 @@ with tab_live:
     live_tf = c2.selectbox("الفريم", list(TIMEFRAMES), index=list(TIMEFRAMES).index("1h"),
                            format_func=lambda k: TIMEFRAMES[k], key="live_tf")
     st.caption("أسعار لحظية من TradingView. تقدر تغيّر الفريم والأدوات من جوه الشارت نفسه.")
-    components.html(widget_html(live_sym, live_tf, height=620), height=640)
+    components.html(widget_html(live_sym, live_tf, height=780), height=790)
 
 with tab_alerts:
     st.subheader("🔔 تنبيهات الحركات الشاذة")
     cfg = alerts_mod.load_config()
     st.markdown(
-        "جارفيس بيراقب السوق ويبعتلك لو حصل: **طلوع أو نزول مفاجئ**، **حجم تداول غير طبيعي**، "
+        "NEXUS بيراقب السوق ويبعتلك لو حصل: **طلوع أو نزول مفاجئ**، **حجم تداول غير طبيعي**، "
         "**RSI دخل تشبع**، **كسر دعم أو اختراق مقاومة**، أو **صفقة جديدة بثقة عالية**."
     )
     with st.form("alerts_form"):
@@ -198,8 +221,11 @@ with tab1:
         c3.metric("RSI", f"{a.rsi:.0f}")
         c4.metric("التقييم", f"{a.score_label} ({a.score})")
         st.caption(f"آخر تحديث: {datetime.now():%H:%M:%S}")
-        st.plotly_chart(price_chart(a, setup), use_container_width=True)
         st.markdown("\n".join(f"- {n}" for n in a.notes))
+        st.markdown("##### 📺 الشارت اللايف")
+        components.html(widget_html(target, tf, height=780), height=790)
+        with st.expander("📐 شارت المستويات (دعم · مقاومة · دخول · وقف · هدف)", expanded=setup is not None):
+            st.plotly_chart(price_chart(a, setup), use_container_width=True)
         if setup:
             st.success(
                 f"فيه صفقة {setup.kind} (ثقة {setup.confidence}/100): دخول {fmt(setup.entry)} · "
@@ -292,7 +318,7 @@ with tab5:
 with tab4:
     st.markdown(
         """
-**أسهل طريقة:** كلم جارفيس في أول تبويب، واكتب زي ما بتتكلم: "حلل الذهب"، "فيه صفقات؟"، "نسبة نجاح البترول".
+**أسهل طريقة:** كلم NEXUS في أول تبويب، واكتب زي ما بتتكلم: "حلل الذهب"، "فيه صفقات؟"، "نسبة نجاح البترول".
 وعلى الموبايل تقدر تدوس على المايك في الكيبورد وتتكلم بصوتك بدل الكتابة.
 
 **الخطوات ببساطة:**

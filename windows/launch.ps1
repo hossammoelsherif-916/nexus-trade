@@ -1,1 +1,47 @@
-77u/IyDZiti02LrZkdmEIE5FWFVTINmB2Yog2KfZhNiu2YTZgdmK2KkgKNmE2Ygg2YXYtCDYtNi62KfZhCkg2YjZitmB2KrYrdmHINmB2Yog2LTYqNin2YMg2YTZiNit2K/ZhyDYstmKINin2YTYqNix2YbYp9mF2KwuCnBhcmFtKFtzd2l0Y2hdJFBob25lKQpBZGQtVHlwZSAtQXNzZW1ibHlOYW1lIFN5c3RlbS5XaW5kb3dzLkZvcm1zCiRyb290ID0gU3BsaXQtUGF0aCAtUGFyZW50IChTcGxpdC1QYXRoIC1QYXJlbnQgJE15SW52b2NhdGlvbi5NeUNvbW1hbmQuUGF0aCkKJHB5ID0gSm9pbi1QYXRoICRyb290ICcudmVudlxTY3JpcHRzXHB5dGhvbncuZXhlJwokdXJsID0gJ2h0dHA6Ly8xMjcuMC4wLjE6ODUwMScKCmZ1bmN0aW9uIFRlc3QtVXAgewogICAgdHJ5IHsgKEludm9rZS1XZWJSZXF1ZXN0IC1Vc2VCYXNpY1BhcnNpbmcgIiR1cmwvX3N0Y29yZS9oZWFsdGgiIC1UaW1lb3V0U2VjIDMpLkNvbnRlbnQgLWVxICdvaycgfSBjYXRjaCB7ICRmYWxzZSB9Cn0KCmlmICgtbm90IChUZXN0LVBhdGggJHB5KSkgewogICAgW1N5c3RlbS5XaW5kb3dzLkZvcm1zLk1lc3NhZ2VCb3hdOjpTaG93KCdORVhVUyDZhdi0INmF2KrYs9i32KguINi02LrZkdmEIGluc3RhbGwuYmF0INin2YTYo9mI2YQuJykgfCBPdXQtTnVsbAogICAgZXhpdCAxCn0KCmlmICgkUGhvbmUpIHsKICAgICMg2YbZgtmB2YQg2KfZhNmG2LPYrtipINin2YTZhNmKINi02LrYp9mE2Kkg2LnZhNmJINin2YTZg9mF2KjZitmI2KrYsSDYqNiz2Iwg2YjZhti02LrZhNmHINmE2YTYtNio2YPYqSDZg9mE2YfYpwogICAgJiAoSm9pbi1QYXRoICRQU1NjcmlwdFJvb3QgJ3N0b3AucHMxJykKfQoKaWYgKC1ub3QgKFRlc3QtVXApKSB7CiAgICAkYWRkcmVzcyA9IGlmICgkUGhvbmUpIHsgJzAuMC4wLjAnIH0gZWxzZSB7ICcxMjcuMC4wLjEnIH0KICAgIFN0YXJ0LVByb2Nlc3MgLUZpbGVQYXRoICRweSAtV29ya2luZ0RpcmVjdG9yeSAkcm9vdCAtV2luZG93U3R5bGUgSGlkZGVuIC1Bcmd1bWVudExpc3QgQCgKICAgICAgICAnLW0nLCAnc3RyZWFtbGl0JywgJ3J1bicsIChKb2luLVBhdGggJHJvb3QgJ2FwcC5weScpLAogICAgICAgICctLXNlcnZlci5oZWFkbGVzcycsICd0cnVlJywgJy0tc2VydmVyLmFkZHJlc3MnLCAkYWRkcmVzcywgJy0tc2VydmVyLnBvcnQnLCAnODUwMScKICAgICkKICAgIGZvciAoJGkgPSAwOyAkaSAtbHQgOTAgLWFuZCAtbm90IChUZXN0LVVwKTsgJGkrKykgeyBTdGFydC1TbGVlcCAtU2Vjb25kcyAxIH0KfQoKJGVkZ2UgPSBAKAogICAgIiR7ZW52OlByb2dyYW1GaWxlcyh4ODYpfVxNaWNyb3NvZnRcRWRnZVxBcHBsaWNhdGlvblxtc2VkZ2UuZXhlIiwKICAgICIkZW52OlByb2dyYW1GaWxlc1xNaWNyb3NvZnRcRWRnZVxBcHBsaWNhdGlvblxtc2VkZ2UuZXhlIgopIHwgV2hlcmUtT2JqZWN0IHsgVGVzdC1QYXRoICRfIH0gfCBTZWxlY3QtT2JqZWN0IC1GaXJzdCAxCgppZiAoJGVkZ2UpIHsKICAgIFN0YXJ0LVByb2Nlc3MgJGVkZ2UgIi0tYXBwPSR1cmwgLS13aW5kb3ctc2l6ZT0xMjgwLDg2MCIKfSBlbHNlIHsKICAgIFN0YXJ0LVByb2Nlc3MgJHVybAp9CgppZiAoJFBob25lKSB7CiAgICAkaXAgPSAoR2V0LU5ldElQQWRkcmVzcyAtQWRkcmVzc0ZhbWlseSBJUHY0IHwgV2hlcmUtT2JqZWN0IHsKICAgICAgICAkXy5QcmVmaXhPcmlnaW4gLWluICdEaGNwJywgJ01hbnVhbCcgLWFuZCAkXy5JUEFkZHJlc3MgLW5vdGxpa2UgJzE2OS4qJyAtYW5kICRfLklQQWRkcmVzcyAtbmUgJzEyNy4wLjAuMScKICAgIH0gfCBTZWxlY3QtT2JqZWN0IC1GaXJzdCAxKS5JUEFkZHJlc3MKICAgIFtTeXN0ZW0uV2luZG93cy5Gb3Jtcy5NZXNzYWdlQm94XTo6U2hvdygi2KfZgdiq2K0g2KfZhNmE2YrZhtmDINiv2Ycg2YXZhiDYp9mE2YXZiNio2KfZitmEICjZhtmB2LMg2LTYqNmD2Kkg2KfZhNio2YrYqik6YG5gbmh0dHA6Ly8ke2lwfTo4NTAxIiwgJ05FWFVTINi52YTZiSDYp9mE2YXZiNio2KfZitmEJykgfCBPdXQtTnVsbAp9Cg==
+﻿# يشغّل NEXUS في الخلفية (لو مش شغال) ويفتحه في شباك لوحده زي البرنامج.
+param([switch]$Phone)
+Add-Type -AssemblyName System.Windows.Forms
+$root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
+$py = Join-Path $root '.venv\Scripts\pythonw.exe'
+$url = 'http://127.0.0.1:8501'
+
+function Test-Up {
+    try { (Invoke-WebRequest -UseBasicParsing "$url/_stcore/health" -TimeoutSec 3).Content -eq 'ok' } catch { $false }
+}
+
+if (-not (Test-Path $py)) {
+    [System.Windows.Forms.MessageBox]::Show('NEXUS مش متسطب. شغّل install.bat الأول.') | Out-Null
+    exit 1
+}
+
+if ($Phone) {
+    # نقفل النسخة اللي شغالة على الكمبيوتر بس، ونشغله للشبكة كلها
+    & (Join-Path $PSScriptRoot 'stop.ps1')
+}
+
+if (-not (Test-Up)) {
+    $address = if ($Phone) { '0.0.0.0' } else { '127.0.0.1' }
+    Start-Process -FilePath $py -WorkingDirectory $root -WindowStyle Hidden -ArgumentList @(
+        '-m', 'streamlit', 'run', (Join-Path $root 'app.py'),
+        '--server.headless', 'true', '--server.address', $address, '--server.port', '8501'
+    )
+    for ($i = 0; $i -lt 90 -and -not (Test-Up); $i++) { Start-Sleep -Seconds 1 }
+}
+
+$edge = @(
+    "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
+    "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe"
+) | Where-Object { Test-Path $_ } | Select-Object -First 1
+
+if ($edge) {
+    Start-Process $edge "--app=$url --window-size=1280,860"
+} else {
+    Start-Process $url
+}
+
+if ($Phone) {
+    $ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object {
+        $_.PrefixOrigin -in 'Dhcp', 'Manual' -and $_.IPAddress -notlike '169.*' -and $_.IPAddress -ne '127.0.0.1'
+    } | Select-Object -First 1).IPAddress
+    [System.Windows.Forms.MessageBox]::Show("افتح اللينك ده من الموبايل (نفس شبكة البيت):`n`nhttp://${ip}:8501", 'NEXUS على الموبايل') | Out-Null
+}

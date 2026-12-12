@@ -1,1 +1,10 @@
-X19weWNhY2hlX18vCioucHljCi52ZW52Lwp2ZW52LwoucHl0ZXN0X2NhY2hlLwouZW52CmFsZXJ0c19jb25maWcuanNvbgouYWxlcnRzX3N0YXRlLmpzb24Kd2luZG93cy9uZXh1cy5pY28KbmV4dXNfc2VjcmV0cy5qc29uCg==
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.env
+alerts_config.json
+.alerts_state.json
+windows/nexus.ico
+nexus_secrets.json
