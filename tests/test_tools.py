@@ -1,0 +1,102 @@
+"""اختبارات على بيانات وهمية (من غير إنترنت)."""
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from trade_agent import analyzer, ideas, setups
+from trade_agent.analyzer import analyze_df
+from trade_agent.assets import resolve
+from trade_agent.ideas import AVOID, idea_from
+from trade_agent.setups import build_setup
+
+
+def make_df(drift: float, n: int = 300, seed: int = 1, start: float = 100.0) -> pd.DataFrame:
+    rng = np.random.default_rng(seed)
+    close = start * np.exp(np.cumsum(drift + rng.normal(0, 0.01, n)))
+    high = close * (1 + rng.uniform(0.002, 0.01, n))
+    low = close * (1 - rng.uniform(0.002, 0.01, n))
+    open_ = np.r_[close[0], close[:-1]]
+    idx = pd.date_range("2025-01-01", periods=n, freq="D", tz="UTC")
+    return pd.DataFrame({"open": open_, "high": high, "low": low, "close": close, "volume": 1.0}, index=idx)
+
+
+def test_resolve():
+    assert resolve("ذهب").key == "GOLD"
+    assert resolve("gold").source_symbol == "GC=F"
+    assert resolve("sol").source_symbol == "SOL/USDT"
+    assert resolve("BTC/USDT").key == "BTC"
+    with pytest.raises(ValueError):
+        resolve("??")
+
+
+def test_uptrend_analysis():
+    a = analyze_df(make_df(0.004), resolve("BTC"))
+    assert a.trend == "صاعد"
+    assert a.score > 0
+    assert a.support < a.price
+
+
+def test_downtrend_is_avoid_and_no_setup():
+    a = analyze_df(make_df(-0.004), resolve("ETH"))
+    assert a.trend == "هابط"
+    assert idea_from(a).verdict == AVOID
+    assert build_setup(a) is None
+
+
+def test_setup_numbers_are_consistent():
+    for seed in range(30):
+        a = analyze_df(make_df(0.003, seed=seed), resolve("SOL"))
+        s = build_setup(a, capital=1000, risk_pct=1)
+        if s is None:
+            continue
+        assert s.stop < s.entry < s.target1 < s.target2
+        assert s.rr >= setups.MIN_RR
+        assert s.position_value <= 1000 + 1e-6          # سبوت: مفيش رافعة
+        assert s.risk_amount <= 10 + 1e-6                # 1% من 1000
+        assert 1 <= (s.entry - s.stop) / a.atr <= 3 + 1e-9
+        return
+    pytest.fail("مفيش ولا صفقة اتولدت في سوق صاعد")
+
+
+def test_suggest_and_find_setups_with_mocked_data(monkeypatch):
+    frames = {"BTC": make_df(0.004), "ETH": make_df(-0.004), "BAD": None}
+
+    def fake(symbol, timeframe="1d"):
+        df = frames[symbol]
+        if df is None:
+            raise RuntimeError("no data")
+        return analyze_df(df, resolve(symbol), timeframe)
+
+    monkeypatch.setattr(ideas, "analyze", fake)
+    monkeypatch.setattr(setups, "analyze", fake)
+    got, errors = ideas.suggest(["ETH", "BTC", "BAD"])
+    assert [i.analysis.symbol for i in got][-1] == "ETH"   # الهابط في الآخر
+    assert len(errors) == 1
+    found, _ = setups.find_setups(["ETH", "BTC"])
+    assert all(s.analysis.symbol != "ETH" for s in found)
+
+
+def test_too_little_data():
+    with pytest.raises(ValueError):
+        analyzer.analyze_df(make_df(0.001, n=30), resolve("BTC"))
+
+
+def test_confidence_in_range_and_filter():
+    a = analyze_df(make_df(0.003, seed=3), resolve("BTC"))
+    from trade_agent.confidence import confidence
+    c, checks = confidence(a, 2.0)
+    assert 0 <= c <= 100
+    assert sum(x.weight for x in checks) == 100
+
+
+def test_backtest_runs_and_is_consistent():
+    from trade_agent.backtest import backtest_df
+    df = make_df(0.002, n=500, seed=7)
+    rep = backtest_df(df, resolve("BTC"), min_confidence=0)
+    assert rep.count > 0
+    for t in rep.trades:
+        assert t.result_r >= -1.0 - 1e-9
+    assert 0 <= rep.win_rate <= 100
+    strict = backtest_df(df, resolve("BTC"), min_confidence=90)
+    assert strict.count <= rep.count
