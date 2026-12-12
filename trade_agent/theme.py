@@ -34,9 +34,8 @@ h1,h2,h3,h4,h5{color:var(--txt);font-weight:700;}
 .stButton>button,.stFormSubmitButton>button{border-radius:8px;font-weight:600;border:1px solid var(--line);}
 .stButton>button[kind="primary"],.stFormSubmitButton>button[kind="primary"]{background:var(--gold);color:#181A20;border:none;}
 .stButton>button[kind="primary"]:hover,.stFormSubmitButton>button[kind="primary"]:hover{background:#FCD535;color:#181A20;}
-[data-testid="stSidebar"]{background:var(--panel);overflow:hidden;}
+[data-testid="stSidebar"]{background:var(--panel);}
 [data-testid="stSidebarResizeHandle"]{display:none !important;}
-[data-testid="stSidebarContent"]{overflow:hidden;}
 [data-testid="stChatMessage"]{background:var(--panel);border:1px solid var(--line);border-radius:12px;}
 iframe{border-radius:10px;}
 .nx-up{color:var(--up);font-weight:700;} .nx-down{color:var(--down);font-weight:700;}
