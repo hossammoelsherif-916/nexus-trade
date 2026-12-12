@@ -70,7 +70,7 @@ def _crypto_fallback(asset: Asset, timeframe: str) -> pd.DataFrame:
     return _from_yahoo(alt, timeframe)
 
 
-CACHE_SECONDS = 60  # منطلبش نفس البيانات من السوق أكتر من مرة في الدقيقة
+CACHE_SECONDS = 15  # الأرقام بتتحدث لوحدها، والشارتات نفسها لحظية بالـ WebSocket
 _cache: dict[tuple[str, str], tuple[float, pd.DataFrame]] = {}
 
 

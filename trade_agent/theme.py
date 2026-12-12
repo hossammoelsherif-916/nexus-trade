@@ -27,7 +27,8 @@ h1,h2,h3,h4,h5{color:var(--txt);font-weight:700;}
 /* الكروت والأرقام */
 [data-testid="stMetric"]{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;}
 [data-testid="stMetricLabel"]{color:var(--muted)!important;}
-[data-testid="stMetricValue"]{font-weight:700;direction:ltr;text-align:right;}
+[data-testid="stMetricValue"]{font-weight:700;direction:ltr;text-align:right;font-size:1.35rem;white-space:nowrap;}
+[data-testid="stDataFrame"],[data-testid="stDataFrame"] *{direction:ltr;}
 [data-testid="stVerticalBlockBorderWrapper"]{border-color:var(--line)!important;border-radius:10px!important;background:var(--panel);}
 [data-testid="stExpander"]{border-color:var(--line)!important;border-radius:10px;background:var(--panel);}
 /* الأزرار: الأساسي أصفر بخط غامق زي Binance */

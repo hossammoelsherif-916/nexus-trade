@@ -15,10 +15,10 @@ from trade_agent.backtest import backtest
 from trade_agent.confidence import label as conf_label
 from trade_agent.assets import COMMODITIES, POPULAR_CRYPTO, default_watchlist
 from trade_agent.pro_chart import pro_chart_html
-from trade_agent.theme import CSS, header_html, ticker_tape_html
+from trade_agent.theme import CSS, header_html
 from trade_agent.live_chart import widget_html
-from trade_agent.realtime import levels_from, realtime_html
-from trade_agent.data import TIMEFRAMES, clear_cache
+from trade_agent.realtime import levels_from, realtime_html, ticker_strip_html
+from trade_agent.data import TIMEFRAMES
 from trade_agent.ideas import AVOID, BUY, WAIT, suggest
 from trade_agent.jarvis import HELP_TEXT, ollama_models, respond
 from trade_agent.setups import build_setup, find_setups
@@ -41,12 +41,16 @@ def label(s: str) -> str:
     return NAMES.get(s, s)
 
 
+REFRESH_ANALYSIS = 20  # ثواني: أرقام التحليل
+REFRESH_LISTS = 60     # ثواني: جدول السوق والصفقات
+
+
 def fmt(x: float) -> str:
     return f"{x:,.2f}" if x >= 1 else f"{x:.6g}"
 
 
 st.markdown(header_html(updater.local_version()), unsafe_allow_html=True)
-components.html(ticker_tape_html(), height=50)
+components.html(ticker_strip_html(), height=54)
 
 
 def pro_chart(a, setup=None, height: int = 560) -> None:
@@ -105,9 +109,7 @@ with st.sidebar:
     min_conf = st.slider("أقل درجة ثقة للصفقات", 50, 95, 65, 5)
     st.caption("كل ما ترفعها، الصفقات تقل بس تبقى أقوى.")
     st.divider()
-    if st.button("🔄 حدّث الأسعار دلوقتي"):
-        clear_cache()
-    auto = st.checkbox("تحديث تلقائي كل دقيقة (لتبويب التحليل)")
+    st.caption("⚡ كل حاجة بتتحدث لوحدها: الشارتات لحظة بلحظة، والأرقام والجداول كل شوية.")
     st.divider()
     models = ollama_models()
     claude_key = claude_brain.load_key()
@@ -273,69 +275,71 @@ with tab1:
     st.subheader("حلل أصل واحد")
     sym = st.selectbox("اختار الأصل", ALL_SYMBOLS, format_func=label)
     custom = st.text_input("أو اكتب رمز أي عملة رقمية", placeholder="مثلاً: SUI")
-    if st.button("حلل", type="primary"):
-        st.session_state["target"] = custom.strip() or sym
+    target = custom.strip() or sym  # بيحلل أول ما تختار، من غير زرار
 
-    @st.fragment(run_every=60 if auto else None)
-    def show_analysis():
-        target = st.session_state.get("target")
-        if not target:
-            return
-        if auto:
-            clear_cache()
-        with st.spinner("بجيب الأسعار من السوق وبحلل..."):
-            try:
-                a = analyze(target, tf)
-            except Exception as e:  # noqa: BLE001
-                st.error(f"حصلت مشكلة في جلب الأسعار: {e}")
-                return
-        setup = build_setup(a, capital, risk)
-        c1, c2, c3, c4, c5 = st.columns(5)
-        c1.metric(label(a.symbol), fmt(a.price), f"{a.change_pct:+.1f}%")
-        c2.metric("الاتجاه", a.trend)
-        c3.metric("RSI", f"{a.rsi:.0f}")
-        c4.metric("الدعم / المقاومة", f"{fmt(a.support)} / {fmt(a.resistance)}")
-        c5.metric("التقييم", f"{a.score_label} ({a.score})")
-        left, right = st.columns([3, 1])
-        with left:
-            live_chart(target, tf, a, setup, height=640)
+    try:
+        a0 = analyze(target, tf)
+    except Exception as e:  # noqa: BLE001
+        a0 = None
+        st.error(f"حصلت مشكلة في جلب الأسعار: {e}")
+    if a0 is not None:
+        left, right = st.columns([5, 2])
+        with left:  # الشارت لحظي لوحده (WebSocket)، فمش محتاج يتعاد
+            live_chart(target, tf, a0, build_setup(a0, capital, risk), height=700)
         with right:
-            with st.container(border=True):
-                st.markdown("##### 🎯 الصفقة")
-                if setup:
-                    st.progress(setup.confidence / 100, text=f"ثقة {setup.confidence}/100 ({conf_label(setup.confidence)})")
-                    st.markdown(
-                        f"**{setup.kind}**\n\n"
-                        f"- دخول: **{fmt(setup.entry)}**\n"
-                        f"- وقف: <span class='nx-down'>{fmt(setup.stop)}</span> (-{setup.stop_pct:.1f}%)\n"
-                        f"- هدف 1: <span class='nx-up'>{fmt(setup.target1)}</span>\n"
-                        f"- هدف 2: <span class='nx-up'>{fmt(setup.target2)}</span>\n"
-                        f"- العائد/المخاطرة: **1 : {setup.rr:.1f}**\n"
-                        f"- الكمية: **{setup.quantity:.6g}** (≈ {setup.position_value:,.0f}$)",
-                        unsafe_allow_html=True,
-                    )
-                else:
-                    st.caption("مفيش صفقة مناسبة دلوقتي. عدم الدخول قرار برضه 👌")
-            with st.container(border=True):
-                st.markdown("##### 📝 ملاحظات Li")
-                st.markdown("\n".join(f"- {n}" for n in a.notes))
-                st.caption(f"آخر تحديث: {datetime.now():%H:%M:%S}")
 
-    show_analysis()
+            @st.fragment(run_every=REFRESH_ANALYSIS)
+            def analysis_panel():
+                """الأرقام بتتحدث لوحدها كل شوية."""
+                try:
+                    a = analyze(target, tf)
+                except Exception as e:  # noqa: BLE001
+                    st.warning(f"مستني الأسعار... ({e})")
+                    return
+                setup = build_setup(a, capital, risk)
+                m1, m2 = st.columns(2)
+                m1.metric(a.symbol, fmt(a.price), f"{a.change_pct:+.1f}%", help="التغيّر في آخر 10 شموع على الفريم اللي مختاره")
+                m2.metric("الاتجاه", a.trend)
+                m3, m4 = st.columns(2)
+                m3.metric("RSI", f"{a.rsi:.0f}")
+                m4.metric("التقييم", a.score_label, f"{a.score:+d} من 100", delta_color="off")
+                with st.container(border=True):
+                    st.markdown("##### 🎯 الصفقة")
+                    if setup:
+                        st.progress(setup.confidence / 100, text=f"ثقة {setup.confidence}/100 ({conf_label(setup.confidence)})")
+                        st.markdown(
+                            f"**{setup.kind}**\n\n"
+                            f"- دخول: **{fmt(setup.entry)}**\n"
+                            f"- وقف: <span class='nx-down'>{fmt(setup.stop)}</span> (-{setup.stop_pct:.1f}%)\n"
+                            f"- هدف 1: <span class='nx-up'>{fmt(setup.target1)}</span>\n"
+                            f"- هدف 2: <span class='nx-up'>{fmt(setup.target2)}</span>\n"
+                            f"- العائد/المخاطرة: **1 : {setup.rr:.1f}**\n"
+                            f"- الكمية: **{setup.quantity:.6g}** (≈ {setup.position_value:,.0f}$)",
+                            unsafe_allow_html=True,
+                        )
+                    else:
+                        st.caption("مفيش صفقة مناسبة دلوقتي. عدم الدخول قرار برضه 👌")
+                with st.container(border=True):
+                    st.markdown("##### 📝 ملاحظات Li")
+                    st.markdown(f"الدعم **{fmt(a.support)}** · المقاومة **{fmt(a.resistance)}**")
+                    st.markdown("\n".join(f"- {n}" for n in a.notes))
+                    st.caption(f"⚡ بيتحدث لوحده · آخر تحديث {datetime.now():%H:%M:%S}")
+
+            analysis_panel()
 
 with tab2:
     st.subheader("📈 السوق: أنهي أصول تستاهل المراقبة؟")
     st.caption("جدول السوق زي المنصات: كل الأصول مترتبة من الأقوى للأضعف حسب تحليل Li.")
-    if st.button("حمّل السوق", type="primary"):
-        with st.spinner("بحلل القائمة كلها..."):
-            st.session_state["market"] = suggest(watch, tf)
-    if "market" in st.session_state:
-        ideas, errors = st.session_state["market"]
+
+    @st.fragment(run_every=REFRESH_LISTS)
+    def market_table():
+        with st.spinner("بحلل السوق..."):
+            ideas, errors = suggest(watch, tf)
         icons = {BUY: "🟢", WAIT: "🟡", AVOID: "🔴"}
         rows = [{
             "الأصل": label(i.analysis.symbol), "السعر": i.analysis.price,
             "التغير %": round(i.analysis.change_pct, 2), "الاتجاه": i.analysis.trend,
-            "RSI": round(i.analysis.rsi), "القوة": i.analysis.score + 100,
+            "RSI": round(i.analysis.rsi), "القوة": i.analysis.score,
             "الإشارة": f"{icons.get(i.verdict, '⚪')} {i.verdict}",
         } for i in ideas]
         st.dataframe(
@@ -343,7 +347,8 @@ with tab2:
             column_config={
                 "السعر": st.column_config.NumberColumn(format="%.6g"),
                 "التغير %": st.column_config.NumberColumn(format="%+.2f%%"),
-                "القوة": st.column_config.ProgressColumn(min_value=0, max_value=200, format=" "),
+                "RSI": st.column_config.NumberColumn(format="%d"),
+                "القوة": st.column_config.ProgressColumn(min_value=-100, max_value=100, format="%+d"),
             },
         )
         with st.expander("ليه؟ (السبب لكل أصل)"):
@@ -351,16 +356,22 @@ with tab2:
                 st.markdown(f"{icons.get(i.verdict, '⚪')} **{label(i.analysis.symbol)}**: {i.reason}")
         for e in errors:
             st.caption(f"تعذّر تحميل {e}")
+        st.caption(f"⚡ بيتحدث لوحده كل دقيقة · آخر تحديث {datetime.now():%H:%M:%S}")
+
+    market_table()
 
 with tab3:
     st.subheader("صفقات شراء جاهزة بالأرقام")
     st.caption(f"محسوبة على رأس مال {capital:,.0f}$ وخسارة قصوى {risk}% في الصفقة.")
-    if st.button("دوّر على صفقات", type="primary"):
-        with st.spinner("بدوّر..."):
+
+    @st.fragment(run_every=REFRESH_LISTS)
+    def setups_list():
+        with st.spinner("بدوّر على صفقات..."):
             setups, errors = find_setups(watch, tf, capital, risk, min_conf)
+        st.caption(f"⚡ بيدوّر لوحده كل دقيقة · آخر تحديث {datetime.now():%H:%M:%S}")
         if not setups:
             st.info("مفيش صفقات مناسبة دلوقتي. ودي حاجة كويسة: عدم الدخول قرار برضه 👌")
-        for s in setups:
+        for n, s in enumerate(setups):
             a = s.analysis
             with st.container(border=True):
                 st.markdown(f"### {label(a.symbol)} · {s.kind}")
@@ -381,12 +392,17 @@ with tab3:
                     for c in s.checks:
                         mark = "✅" if c.passed else ("➖" if c.passed is None else "❌")
                         st.markdown(f"{mark} {c.name} ({c.weight} نقطة)")
-                with st.expander("📈 الشارت (لحظي)"):
-                    live_chart(a.symbol, a.timeframe, a, s, height=480)
+                with st.expander("📈 الشارت" + (" (لحظي)" if n < 3 else "")):
+                    if n < 3:  # أول 3 صفقات لحظي، والباقي ثابت عشان النت والجهاز ميتقلوش
+                        live_chart(a.symbol, a.timeframe, a, s, height=480)
+                    else:
+                        pro_chart(a, s, height=480)
                 for w in s.warnings:
                     st.warning(w)
         for e in errors:
             st.caption(f"تعذّر تحميل {e}")
+
+    setups_list()
 
 with tab5:
     st.subheader("لو كنا مشينا على الأداة زمان، كانت هتعمل إيه؟")

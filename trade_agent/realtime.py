@@ -115,7 +115,11 @@ vs.priceScale().applyOptions({scaleMargins:{top:0.82,bottom:0}});
 const EMA = {20:'#F0B90B',50:'#3B82F6',200:'#A855F7'};
 const es = {}; for (const n in EMA) es[n] = chart.addLineSeries({color:EMA[n],lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
 for (const l of C.levels) cs.createPriceLine({price:l.price,color:l.color,lineWidth:1,lineStyle:l.style,axisLabelVisible:true,title:l.title});
-new ResizeObserver(()=>chart.applyOptions({width:el.clientWidth})).observe(el);
+let moved=false;  // لو المستخدم حرّك الشارت بإيده منرجعش نغيّر الزوم
+function view(){ const n=bars.length; if(!n) return;
+  chart.timeScale().setVisibleLogicalRange({from:Math.max(0,n-150), to:n+3}); }  // آخر 150 شمعة زي المنصات
+new ResizeObserver(()=>{ chart.applyOptions({width:el.clientWidth}); if(!moved) view(); }).observe(el);
+el.addEventListener('mousedown',()=>moved=true); el.addEventListener('wheel',()=>moved=true);
 
 let bars=[], ema={}, ws=null, tf=C.tf, gen=0, restI=0, wsI=0, lastPrice=null, retry=0, got=false, dog=null;
 const fmt = x => x>=1000 ? x.toLocaleString('en-US',{maximumFractionDigits:2}) : x>=1 ? x.toFixed(x>=100?2:4) : x.toPrecision(5);
@@ -154,7 +158,7 @@ async function load(){
     const k = await getJSON(`/klines?symbol=${C.symbol}&interval=${tf}&limit=500`);
     if (my!==gen) return;
     bars = k.map(bar);
-    cs.setData(bars); vs.setData(bars.map(vol)); emaAll(); chart.timeScale().fitContent();
+    cs.setData(bars); vs.setData(bars.map(vol)); emaAll(); moved=false; view();
     setPrice(bars[bars.length-1].close);
     try { const t = await getJSON(`/ticker/24hr?symbol=${C.symbol}`); ticker({P:t.priceChangePercent,h:t.highPrice,l:t.lowPrice,q:t.quoteVolume}); } catch(e){}
     connect(my);
@@ -209,5 +213,57 @@ for (const i of C.intervals){ const b=document.createElement('button'); b.textCo
   box.appendChild(b); }
 const n=document.createElement('span'); n.id='note'; n.textContent='المصدر: '+C.note; box.appendChild(n);
 load();
+})();
+</script></body></html>"""
+
+
+STRIP = ["BTC", "ETH", "BNB", "SOL", "XRP", "DOGE", "ADA", "GOLD", "SILVER", "OIL", "BRENT"]
+STRIP_AR = {"GOLD": "الذهب", "SILVER": "الفضة", "OIL": "البترول", "BRENT": "برنت"}
+
+
+def ticker_strip_html(symbols: list[str] | None = None) -> str:
+    """شريط أسعار لحظي فوق (زي المنصات): متوصل بـ Binance بالـ WebSocket، من غير أي تحديث يدوي."""
+    items = []
+    for s in symbols or STRIP:
+        market, sym, _ = feed_for(s)
+        items.append({"key": s, "name": STRIP_AR.get(s, s), "market": market, "sym": sym})
+    cfg = {"items": items, "hosts": HOSTS}
+    return _STRIP.replace("__CFG__", json.dumps(cfg, ensure_ascii=False)).replace("__UP__", UP).replace("__DOWN__", DOWN)
+
+
+_STRIP = r"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;padding:0;background:#0B0E11;font-family:'Segoe UI',Tahoma,sans-serif;overflow:hidden}
+#w{overflow:hidden;direction:ltr}
+#s{display:flex;gap:6px;padding:4px 2px;width:max-content;animation:m 45s linear infinite}
+#w:hover #s{animation-play-state:paused}
+@keyframes m{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.t{flex:0 0 auto;background:#181A20;border:1px solid #2B3139;border-radius:8px;padding:5px 12px;color:#EAECEF;font-size:13px;white-space:nowrap}
+.t b{margin-right:8px;color:#EAECEF} .t span{font-weight:700;margin-right:6px;transition:color .3s}
+.up{color:__UP__} .down{color:__DOWN__} .f{color:#848E9C}
+</style></head><body><div id="w"><div id="s"></div></div><script>
+(function(){
+const C = __CFG__, box = document.getElementById('s'), el = {}, last = {};
+const fmt = x => x>=1000 ? x.toLocaleString('en-US',{maximumFractionDigits:2}) : x>=1 ? x.toFixed(x>=100?2:4) : x.toPrecision(5);
+// القائمة مكررة مرتين عشان الشريط يلف من غير ما يقطع
+for (let r=0;r<2;r++) for (const it of C.items){ const d=document.createElement('div'); d.className='t';
+  d.innerHTML='<b>'+it.name+'</b><span class="p f">…</span><span class="c f"></span>'; box.appendChild(d);
+  (el[it.sym] ||= []).push({p:d.querySelector('.p'), c:d.querySelector('.c')}); }
+function show(sym, c, o){
+  const es=el[sym]; if(!es) return; c=+c; o=+o;
+  const dir = last[sym]!==undefined && c!==last[sym] ? (c>last[sym]?'up':'down') : null; last[sym]=c;
+  for (const e of es){ e.p.textContent=fmt(c); if(dir) e.p.className='p '+dir;
+    if(o){ const ch=(c-o)/o*100; e.c.textContent=(ch>=0?'+':'')+ch.toFixed(2)+'%'; e.c.className='c '+(ch>=0?'up':'down'); } }
+}
+function open(market){
+  const syms=C.items.filter(i=>i.market===market).map(i=>i.sym); if(!syms.length) return;
+  // أول قيمة من REST، وبعدين لحظي بالـ WebSocket
+  for (const s of syms) fetch(C.hosts[market].rest[0]+'/ticker/24hr?symbol='+s).then(r=>r.json()).then(t=>show(s,t.lastPrice,t.openPrice)).catch(()=>{});
+  let i=0;
+  const go=()=>{ const ws=new WebSocket(C.hosts[market].ws[i%C.hosts[market].ws.length]+'?streams='+syms.map(s=>s.toLowerCase()+'@miniTicker').join('/'));
+    ws.onmessage=ev=>{ const d=(JSON.parse(ev.data).data)||{}; if(d.e==='24hrMiniTicker') show(d.s,d.c,d.o); };
+    ws.onclose=()=>{ i++; setTimeout(go,3000); }; ws.onerror=()=>{ try{ws.close();}catch(e){} }; };
+  go();
+}
+open('spot'); open('futures');
 })();
 </script></body></html>"""

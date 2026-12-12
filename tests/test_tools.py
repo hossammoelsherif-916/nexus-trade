@@ -276,3 +276,10 @@ def test_commodity_uses_live_feed_then_yahoo(monkeypatch):
     monkeypatch.setattr(data, "_from_yahoo", lambda asset, tf: make_df(0.002))
     data.clear_cache()
     assert len(data.get_candles(res("SILVER"), "1h")) > 0
+
+
+def test_ticker_strip_live():
+    from trade_agent.realtime import ticker_strip_html
+
+    h = ticker_strip_html()
+    assert "XAUUSDT" in h and "BTCUSDT" in h and "@miniTicker" in h and "/market/stream" in h
