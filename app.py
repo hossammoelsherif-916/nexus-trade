@@ -60,7 +60,7 @@ def pro_chart(a, setup=None, height: int = 560) -> None:
 def live_chart(symbol: str, timeframe: str, a=None, setup=None, height: int = 640) -> None:
     """شارت لحظي من Binance (الشمعة بتتحرك مع كل صفقة في السوق)، ومعاه خطوط الصفقة لو موجودة."""
     levels = levels_from(a, setup) if a is not None else []
-    components.html(realtime_html(symbol, timeframe, levels, height), height=height + 110)
+    components.html(realtime_html(symbol, timeframe, levels, height), height=frame_height(height))
 
 
 @st.cache_data(ttl=600, show_spinner=False)

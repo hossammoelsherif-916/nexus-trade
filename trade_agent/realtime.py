@@ -48,7 +48,12 @@ def realtime_html(symbol: str, timeframe: str = "1h", levels: list[dict] | None 
     return (_TEMPLATE
             .replace("__CFG__", json.dumps(cfg, ensure_ascii=False))
             .replace("__LIB__", LIB).replace("__UP__", UP).replace("__DOWN__", DOWN)
-            .replace("__H__", str(height)))
+            .replace("__MH__", str(max(110, height // 5))).replace("__H__", str(height)))
+
+
+def frame_height(height: int = 680) -> int:
+    """الارتفاع الكلي للـ iframe: الشارت + لوحة MACD + الشريط اللي فوق."""
+    return height + max(110, height // 5) + 115
 
 
 def levels_from(a, setup=None) -> list[dict]:
@@ -82,7 +87,14 @@ html,body{margin:0;padding:0;background:#0B0E11;color:#EAECEF;font-family:'Segoe
 #tfs button{background:none;border:none;color:#848E9C;font-size:13px;padding:4px 10px;border-radius:6px;cursor:pointer}
 #tfs button.a{color:#F0B90B;background:#2B3139}
 #note{margin-left:auto;font-size:11px;color:#5E6673;align-self:center}
-#c{position:relative;height:__H__px;border:1px solid #2B3139;border-top:none;border-radius:0 0 10px 10px;overflow:hidden;direction:ltr}
+#c{position:relative;height:__H__px;border:1px solid #2B3139;border-top:none;overflow:hidden;direction:ltr}
+#lg{position:absolute;top:6px;left:8px;z-index:4;font-size:11px;pointer-events:none;line-height:1.6}
+#lg span{margin-right:10px}
+#cd{position:absolute;right:62px;z-index:4;font-size:10px;padding:1px 5px;border-radius:3px;background:#2B3139;color:#EAECEF;pointer-events:none;display:none}
+#m{position:relative;height:__MH__px;border:1px solid #2B3139;border-top:none;border-radius:0 0 10px 10px;overflow:hidden;direction:ltr}
+#ml{position:absolute;top:4px;left:8px;z-index:4;font-size:11px;pointer-events:none}
+#price.fu{animation:fu .5s} #price.fd{animation:fd .5s}
+@keyframes fu{0%{background:#0ECB8133}100%{background:none}} @keyframes fd{0%{background:#F6465D33}100%{background:none}}
 #msg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#848E9C;z-index:5;text-align:center;direction:rtl;padding:20px}
 .up{color:__UP__} .down{color:__DOWN__}
 </style></head><body>
@@ -91,7 +103,8 @@ html,body{margin:0;padding:0;background:#0B0E11;color:#EAECEF;font-family:'Segoe
 <span class="st">أقل 24س<b id="lo">-</b></span><span class="st">حجم 24س<b id="vol">-</b></span>
 <span id="live"><i></i><span id="lt">بيتوصل…</span></span></div>
 <div id="tfs"></div>
-<div id="c"><div id="msg"></div></div>
+<div id="c"><div id="lg"></div><div id="cd"></div><div id="msg"></div></div>
+<div id="m"><div id="ml"></div></div>
 <script src="__LIB__"></script>
 <script>
 (function(){
@@ -112,16 +125,29 @@ const chart = LightweightCharts.createChart(el, {
 const cs = chart.addCandlestickSeries({upColor:'__UP__',downColor:'__DOWN__',borderVisible:false,wickUpColor:'__UP__',wickDownColor:'__DOWN__'});
 const vs = chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:''});
 vs.priceScale().applyOptions({scaleMargins:{top:0.82,bottom:0}});
-const EMA = {20:'#F0B90B',50:'#3B82F6',200:'#A855F7'};
+const EMA = {7:'#F0B90B',25:'#E040FB',99:'#A855F7'};  // زي Binance: EMA 7/25/99
 const es = {}; for (const n in EMA) es[n] = chart.addLineSeries({color:EMA[n],lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
 for (const l of C.levels) cs.createPriceLine({price:l.price,color:l.color,lineWidth:1,lineStyle:l.style,axisLabelVisible:true,title:l.title});
+// لوحة MACD تحت الشارت (زي Binance) ومتزامنة معاه
+const mel=$('m');
+const mc = LightweightCharts.createChart(mel, {width:mel.clientWidth, height:__MH__,
+  layout:{background:{type:'solid',color:'#0B0E11'},textColor:'#848E9C',fontSize:11},
+  grid:{vertLines:{color:'#1E2329'},horzLines:{color:'#1E2329'}},
+  rightPriceScale:{borderColor:'#2B3139',minimumWidth:70}, timeScale:{visible:false}, crosshair:{mode:0},
+  handleScroll:false, handleScale:false});
+chart.priceScale('right').applyOptions({minimumWidth:70});
+const mh = mc.addHistogramSeries({priceLineVisible:false,lastValueVisible:false});
+const md = mc.addLineSeries({color:'#F0B90B',lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+const me = mc.addLineSeries({color:'#E040FB',lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+chart.timeScale().subscribeVisibleLogicalRangeChange(r=>{ if(r) mc.timeScale().setVisibleLogicalRange(r); });
 let moved=false;  // لو المستخدم حرّك الشارت بإيده منرجعش نغيّر الزوم
 function view(){ const n=bars.length; if(!n) return;
   chart.timeScale().setVisibleLogicalRange({from:Math.max(0,n-150), to:n+3}); }  // آخر 150 شمعة زي المنصات
-new ResizeObserver(()=>{ chart.applyOptions({width:el.clientWidth}); if(!moved) view(); }).observe(el);
+new ResizeObserver(()=>{ chart.applyOptions({width:el.clientWidth}); mc.applyOptions({width:mel.clientWidth}); if(!moved) view(); }).observe(el);
 el.addEventListener('mousedown',()=>moved=true); el.addEventListener('wheel',()=>moved=true);
 
-let bars=[], ema={}, ws=null, tf=C.tf, gen=0, restI=0, wsI=0, lastPrice=null, retry=0, got=false, dog=null;
+const SEC={'1m':60,'5m':300,'15m':900,'30m':1800,'1h':3600,'4h':14400,'1d':86400,'1w':604800};
+let bars=[], ema={}, macd=[], dirty=false, ws=null, tf=C.tf, gen=0, restI=0, wsI=0, lastPrice=null, retry=0, got=false, dog=null;
 const fmt = x => x>=1000 ? x.toLocaleString('en-US',{maximumFractionDigits:2}) : x>=1 ? x.toFixed(x>=100?2:4) : x.toPrecision(5);
 const fmtV = x => x>=1e9?(x/1e9).toFixed(2)+'B':x>=1e6?(x/1e6).toFixed(2)+'M':x>=1e3?(x/1e3).toFixed(1)+'K':x.toFixed(0);
 const status = (s,t) => { $('live').className = s; $('lt').textContent = t; };
@@ -131,14 +157,33 @@ function vol(b){ return {time:b.time, value:b.volume, color:(b.close>=b.open?'__
 function emaAll(){
   for (const n in EMA){ const k=2/(+n+1); let e=null; ema[n]=bars.map(b=>{ e = e===null? b.close : b.close*k + e*(1-k); return {time:b.time,value:e}; });
     es[n].setData(ema[n]); }
+  macdAll(); legend();
+}
+function macdAll(){
+  const k12=2/13,k26=2/27,k9=2/10; let a=null,b=null,s=null;
+  macd = bars.map(x=>{ a=a===null?x.close:x.close*k12+a*(1-k12); b=b===null?x.close:x.close*k26+b*(1-k26);
+    const d=a-b; s=s===null?d:d*k9+s*(1-k9); return {time:x.time,a,b,d,s}; });
+  mh.setData(macd.map(hist)); md.setData(macd.map(m=>({time:m.time,value:m.d}))); me.setData(macd.map(m=>({time:m.time,value:m.s})));
+}
+function hist(m){ const h=m.d-m.s; return {time:m.time,value:h,color:h>=0?'__UP__':'__DOWN__'}; }
+function macdLast(){
+  const i=bars.length-1, x=bars[i], p=macd[i-1]; if(!p){ macdAll(); return; }
+  const a=x.close*2/13+p.a*(11/13), b=x.close*2/27+p.b*(25/27), d=a-b, s=d*0.2+p.s*0.8;
+  const m={time:x.time,a,b,d,s}; macd[i]=m; mh.update(hist(m)); md.update({time:m.time,value:d}); me.update({time:m.time,value:s});
+}
+function legend(){
+  const i=bars.length-1; if(i<0) return;
+  $('lg').innerHTML = Object.keys(EMA).map(n=>'<span style="color:'+EMA[n]+'">EMA('+n+'): '+fmt(ema[n][i].value)+'</span>').join('');
+  const m=macd[i]; if(m) $('ml').innerHTML='<span style="color:#F0B90B">DIF: '+m.d.toFixed(4)+'</span> &nbsp;<span style="color:#E040FB">DEA: '+m.s.toFixed(4)+'</span> &nbsp;<span class="'+(m.d-m.s>=0?'up':'down')+'">MACD: '+(m.d-m.s).toFixed(4)+'</span>';
 }
 function emaLast(){
   for (const n in EMA){ const k=2/(+n+1), a=ema[n], i=bars.length-1, prev = i>0 ? a[i-1].value : bars[i].close;
     const p = {time:bars[i].time, value: bars[i].close*k + prev*(1-k)}; a[i]=p; es[n].update(p); }
+  macdLast(); legend();
 }
 function setPrice(p){
   const el=$('price'); el.textContent=fmt(p);
-  if (lastPrice!==null && p!==lastPrice){ el.className = p>lastPrice?'up':'down'; }
+  if (lastPrice!==null && p!==lastPrice){ const up=p>lastPrice; el.className=''; void el.offsetWidth; el.className=(up?'up fu':'down fd'); }
   lastPrice=p; document.title = fmt(p)+' '+C.title;
 }
 
@@ -174,10 +219,40 @@ function ticker(t){
   $('hi').textContent=fmt(+t.h); $('lo').textContent=fmt(+t.l); $('vol').textContent=fmtV(+t.q)+' $';
 }
 
+// كل صفقة بتتعمل في السوق: السعر والشمعة الأخيرة بيتحركوا فورًا (زي تطبيق Binance)
+let lastT=0;
+function trade(p, q, T){
+  const n=bars.length; if(!n) return;
+  lastT=T; const t=Math.floor(T/1000)+OFF, last=bars[n-1], len=SEC[tf]||3600;
+  if (tf==='1w' || tf==='1d' ? false : t>=last.time+len){
+    const start=last.time+Math.floor((t-last.time)/len)*len;
+    bars.push({time:start,open:p,high:p,low:p,close:p,volume:q});
+  } else {
+    last.close=p; if(p>last.high) last.high=p; if(p<last.low) last.low=p; last.volume+=q;
+  }
+  lastPrice!==p && setPrice(p); dirty=true;
+}
+function frame(){
+  if (dirty && bars.length){ dirty=false; const b=bars[bars.length-1]; cs.update(b); vs.update(vol(b)); emaLast(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+// عدّاد لقفلة الشمعة جنب السعر (زي Binance)
+setInterval(()=>{
+  const n=bars.length, c=$('cd'); if(!n || !SEC[tf] || tf==='1w'){ c.style.display='none'; return; }
+  const now=Math.floor(Date.now()/1000)+OFF, left=bars[n-1].time+SEC[tf]-now;
+  if (left<0){ c.style.display='none'; return; }
+  const h=Math.floor(left/3600), m=Math.floor(left%3600/60), sct=left%60, z=x=>String(x).padStart(2,'0');
+  c.textContent=(h?z(h)+':':'')+z(m)+':'+z(sct);
+  const y=cs.priceToCoordinate(bars[n-1].close);
+  if (y==null){ c.style.display='none'; return; }
+  c.style.top=(y+11)+'px'; c.style.display='block';
+},1000);
+
 function connect(my){
   if (ws) { ws.onclose=null; ws.close(); }
   const s = C.symbol.toLowerCase();
-  const url = C.hosts.ws[wsI % C.hosts.ws.length] + `?streams=${s}@kline_${tf}/${s}@ticker`;
+  const url = C.hosts.ws[wsI % C.hosts.ws.length] + `?streams=${s}@aggTrade/${s}@kline_${tf}/${s}@ticker`;
   ws = new WebSocket(url);
   got=false; clearTimeout(dog);
   ws.onopen = () => {
@@ -189,13 +264,15 @@ function connect(my){
   ws.onmessage = ev => {
     if (my!==gen) return;
     const m = JSON.parse(ev.data), d = m.data||m;
-    if (!got && (d.e==='kline'||d.e==='24hrTicker')) { got=true; clearTimeout(dog); status('on','لايف · لحظة بلحظة'); }
+    if (!got && (d.e==='kline'||d.e==='24hrTicker'||d.e==='aggTrade')) { got=true; clearTimeout(dog); status('on','لايف · لحظة بلحظة'); }
     if (d.e==='kline'){
       const k=d.k, b={time:Math.floor(k.t/1000)+OFF, open:+k.o, high:+k.h, low:+k.l, close:+k.c, volume:+k.v};
+      if (lastT>d.E && lastPrice!==null){ b.close=lastPrice; b.high=Math.max(b.high,lastPrice); b.low=Math.min(b.low,lastPrice); }  // الصفقة أحدث من الشمعة
       const last = bars[bars.length-1];
       if (last && b.time===last.time) bars[bars.length-1]=b; else if (!last || b.time>last.time) bars.push(b); else return;
       cs.update(b); vs.update(vol(b)); emaLast(); setPrice(b.close);
-    } else if (d.e==='24hrTicker'){ ticker(d); }
+    } else if (d.e==='aggTrade'){ trade(+d.p, +d.q, d.T); }
+    else if (d.e==='24hrTicker'){ ticker(d); }
   };
   ws.onclose = () => {
     if (my!==gen) return;
