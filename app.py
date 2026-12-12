@@ -2,6 +2,8 @@
 
 from datetime import datetime
 
+import pandas as pd
+
 import streamlit as st
 import streamlit.components.v1 as components
 
@@ -12,18 +14,16 @@ from trade_agent.analyzer import analyze
 from trade_agent.backtest import backtest
 from trade_agent.confidence import label as conf_label
 from trade_agent.assets import COMMODITIES, POPULAR_CRYPTO, default_watchlist
-from trade_agent.charts import price_chart
+from trade_agent.pro_chart import pro_chart_html
+from trade_agent.theme import CSS, header_html, ticker_tape_html
 from trade_agent.live_chart import widget_html
 from trade_agent.data import TIMEFRAMES, clear_cache
 from trade_agent.ideas import AVOID, BUY, WAIT, suggest
 from trade_agent.jarvis import HELP_TEXT, ollama_models, respond
 from trade_agent.setups import build_setup, find_setups
 
-st.set_page_config(page_title="NEXUS_TRADE - مساعد التداول", page_icon="🤖", layout="wide", initial_sidebar_state="collapsed")
-st.markdown(
-    "<style>body, .stApp, .stMarkdown, p, li, label, h1, h2, h3 {direction: rtl; text-align: right;}</style>",
-    unsafe_allow_html=True,
-)
+st.set_page_config(page_title="NEXUS_TRADE", page_icon="🤖", layout="wide", initial_sidebar_state="collapsed")
+st.markdown(CSS, unsafe_allow_html=True)
 
 DISCLAIMER = (
     "⚠️ **تنبيه مهم:** الأداة دي للتعليم والمساعدة في التحليل بس، ومش نصيحة مالية. "
@@ -44,7 +44,12 @@ def fmt(x: float) -> str:
     return f"{x:,.2f}" if x >= 1 else f"{x:.6g}"
 
 
-st.title("🤖 NEXUS_TRADE · مساعد التداول (Spot)")
+st.markdown(header_html(updater.local_version()), unsafe_allow_html=True)
+components.html(ticker_tape_html(), height=50)
+
+
+def pro_chart(a, setup=None, height: int = 560) -> None:
+    components.html(pro_chart_html(a, setup, height), height=height + 10)
 
 
 @st.cache_data(ttl=600, show_spinner=False)
@@ -101,7 +106,7 @@ with st.sidebar:
     claude_key = claude_brain.load_key()
     brain_opts = ["Claude Opus (الأذكى)"] + (["Ollama (مجاني على جهازك)"] if models else []) + ["من غير عقل إضافي"]
     brain_default = 0 if claude_key or not models else 1
-    brain = st.radio("🧠 عقل NEXUS للأسئلة العامة", brain_opts, index=brain_default)
+    brain = st.radio("🧠 عقل Li للأسئلة العامة", brain_opts, index=brain_default)
     llm = None
     use_claude = False
     if brain.startswith("Claude"):
@@ -119,13 +124,13 @@ with st.sidebar:
                 st.success("اتحفظ ✅")
                 st.rerun()
         if claude_key:
-            st.caption("✅ مفتاح Claude محفوظ. اسأل NEXUS أي سؤال في الشات.")
+            st.caption("✅ مفتاح Claude محفوظ. اسأل Li أي سؤال في الشات.")
             use_claude = claude_brain.available()
     elif brain.startswith("Ollama"):
         default = next((i for i, m in enumerate(models) if "qwen" in m.lower()), 0)
         llm = st.selectbox("موديل Ollama", models, index=default)
     else:
-        st.caption("NEXUS هيرد على أوامر التداول بس.")
+        st.caption("Li هيرد على أوامر التداول بس.")
     st.divider()
     with st.expander(f"🔄 التحديثات (نسختك {updater.local_version()})"):
         info = _update_info()
@@ -148,8 +153,8 @@ with st.sidebar:
 
 watch = default_watchlist() + [s.strip().upper() for s in extra.split(",") if s.strip()]
 
-tab0, tab_live, tab_alerts, tab1, tab2, tab3, tab5, tab4 = st.tabs(
-    ["🤖 NEXUS", "📺 شارت لايف", "🔔 التنبيهات", "🔍 1. حلل أصل", "💡 2. اقتراحات", "🎯 3. الصفقات", "📊 4. اختبار تاريخي", "📚 ازاي أستخدمها"]
+tab0, tab_live, tab1, tab2, tab3, tab5, tab_alerts, tab4 = st.tabs(
+    ["🤖 Li", "📺 شارت لايف", "🔍 حلل أصل", "📈 السوق", "🎯 الصفقات", "📊 اختبار تاريخي", "🔔 التنبيهات", "📚 ازاي أستخدمها"]
 )
 
 with tab0:
@@ -163,12 +168,12 @@ with tab0:
     for i, m in enumerate(st.session_state.chat):
         with st.chat_message(m["role"], avatar="🤖" if m["role"] == "assistant" else "🧑"):
             st.markdown(m["content"])
-            for j, (ca, cs) in enumerate(m.get("charts", [])):
-                st.plotly_chart(price_chart(ca, cs), use_container_width=True, key=f"jc_{i}_{j}")
-    prompt = st.chat_input("اكتب لـ NEXUS... (مثلًا: حلل الفضة)") or preset
+            for ca, cs in m.get("charts", []):
+                pro_chart(ca, cs, height=440)
+    prompt = st.chat_input("اكتب لـ Li... (مثلًا: حلل الفضة)") or preset
     if prompt:
         st.session_state.chat.append({"role": "user", "content": prompt})
-        with st.spinner("NEXUS بيفكر..."):
+        with st.spinner("Li بيفكر..."):
             history = [{"role": m["role"], "content": m["content"]} for m in st.session_state.chat[:-1]]
             r = respond(prompt, tf, capital, risk, min_conf, history, llm, use_claude, claude_key or None)
         charts = [(r.analysis, r.setup)] if r.analysis is not None else []
@@ -191,7 +196,7 @@ with tab_alerts:
     st.subheader("🔔 تنبيهات الحركات الشاذة")
     cfg = alerts_mod.load_config()
     st.markdown(
-        "NEXUS بيراقب السوق ويبعتلك لو حصل: **طلوع أو نزول مفاجئ**، **حجم تداول غير طبيعي**، "
+        "Li بيراقب السوق ويبعتلك لو حصل: **طلوع أو نزول مفاجئ**، **حجم تداول غير طبيعي**، "
         "**RSI دخل تشبع**، **كسر دعم أو اختراق مقاومة**، أو **صفقة جديدة بثقة عالية**."
     )
     with st.form("alerts_form"):
@@ -269,38 +274,67 @@ with tab1:
                 st.error(f"حصلت مشكلة في جلب الأسعار: {e}")
                 return
         setup = build_setup(a, capital, risk)
-        c1, c2, c3, c4 = st.columns(4)
-        c1.metric("السعر الحالي", fmt(a.price), f"{a.change_pct:+.1f}%")
+        c1, c2, c3, c4, c5 = st.columns(5)
+        c1.metric(label(a.symbol), fmt(a.price), f"{a.change_pct:+.1f}%")
         c2.metric("الاتجاه", a.trend)
         c3.metric("RSI", f"{a.rsi:.0f}")
-        c4.metric("التقييم", f"{a.score_label} ({a.score})")
-        st.caption(f"آخر تحديث: {datetime.now():%H:%M:%S}")
-        st.markdown("\n".join(f"- {n}" for n in a.notes))
-        st.markdown("##### 📺 الشارت اللايف")
-        components.html(widget_html(target, tf, height=780), height=790)
-        with st.expander("📐 شارت المستويات (دعم · مقاومة · دخول · وقف · هدف)", expanded=setup is not None):
-            st.plotly_chart(price_chart(a, setup), use_container_width=True)
-        if setup:
-            st.success(
-                f"فيه صفقة {setup.kind} (ثقة {setup.confidence}/100): دخول {fmt(setup.entry)} · "
-                f"وقف {fmt(setup.stop)} · هدف {fmt(setup.target1)}. تفاصيلها في تبويب الصفقات."
-            )
+        c4.metric("الدعم / المقاومة", f"{fmt(a.support)} / {fmt(a.resistance)}")
+        c5.metric("التقييم", f"{a.score_label} ({a.score})")
+        left, right = st.columns([3, 1])
+        with left:
+            components.html(widget_html(target, tf, height=720), height=730)
+        with right:
+            with st.container(border=True):
+                st.markdown("##### 🎯 الصفقة")
+                if setup:
+                    st.progress(setup.confidence / 100, text=f"ثقة {setup.confidence}/100 ({conf_label(setup.confidence)})")
+                    st.markdown(
+                        f"**{setup.kind}**\n\n"
+                        f"- دخول: **{fmt(setup.entry)}**\n"
+                        f"- وقف: <span class='nx-down'>{fmt(setup.stop)}</span> (-{setup.stop_pct:.1f}%)\n"
+                        f"- هدف 1: <span class='nx-up'>{fmt(setup.target1)}</span>\n"
+                        f"- هدف 2: <span class='nx-up'>{fmt(setup.target2)}</span>\n"
+                        f"- العائد/المخاطرة: **1 : {setup.rr:.1f}**\n"
+                        f"- الكمية: **{setup.quantity:.6g}** (≈ {setup.position_value:,.0f}$)",
+                        unsafe_allow_html=True,
+                    )
+                else:
+                    st.caption("مفيش صفقة مناسبة دلوقتي. عدم الدخول قرار برضه 👌")
+            with st.container(border=True):
+                st.markdown("##### 📝 ملاحظات Li")
+                st.markdown("\n".join(f"- {n}" for n in a.notes))
+                st.caption(f"آخر تحديث: {datetime.now():%H:%M:%S}")
+        st.markdown("##### 📐 شارت المستويات (دعم · مقاومة · دخول · وقف · أهداف)")
+        pro_chart(a, setup)
 
     show_analysis()
 
 with tab2:
-    st.subheader("أنهي أصول تستاهل المراقبة؟")
-    st.caption("بيلف على قائمة المراقبة ويرتبها من الأحسن للأسوأ.")
-    if st.button("هات الاقتراحات", type="primary"):
+    st.subheader("📈 السوق: أنهي أصول تستاهل المراقبة؟")
+    st.caption("جدول السوق زي المنصات: كل الأصول مترتبة من الأقوى للأضعف حسب تحليل Li.")
+    if st.button("حمّل السوق", type="primary"):
         with st.spinner("بحلل القائمة كلها..."):
-            ideas, errors = suggest(watch, tf)
+            st.session_state["market"] = suggest(watch, tf)
+    if "market" in st.session_state:
+        ideas, errors = st.session_state["market"]
         icons = {BUY: "🟢", WAIT: "🟡", AVOID: "🔴"}
-        for i in ideas:
-            a = i.analysis
-            st.markdown(
-                f"{icons.get(i.verdict, '⚪')} **{label(a.symbol)}** · {i.verdict} · "
-                f"السعر {fmt(a.price)} · الاتجاه {a.trend}\n\n> {i.reason}"
-            )
+        rows = [{
+            "الأصل": label(i.analysis.symbol), "السعر": i.analysis.price,
+            "التغير %": round(i.analysis.change_pct, 2), "الاتجاه": i.analysis.trend,
+            "RSI": round(i.analysis.rsi), "القوة": i.analysis.score + 100,
+            "الإشارة": f"{icons.get(i.verdict, '⚪')} {i.verdict}",
+        } for i in ideas]
+        st.dataframe(
+            rows, hide_index=True, use_container_width=True,
+            column_config={
+                "السعر": st.column_config.NumberColumn(format="%.6g"),
+                "التغير %": st.column_config.NumberColumn(format="%+.2f%%"),
+                "القوة": st.column_config.ProgressColumn(min_value=0, max_value=200, format=" "),
+            },
+        )
+        with st.expander("ليه؟ (السبب لكل أصل)"):
+            for i in ideas:
+                st.markdown(f"{icons.get(i.verdict, '⚪')} **{label(i.analysis.symbol)}**: {i.reason}")
         for e in errors:
             st.caption(f"تعذّر تحميل {e}")
 
@@ -334,7 +368,7 @@ with tab3:
                         mark = "✅" if c.passed else ("➖" if c.passed is None else "❌")
                         st.markdown(f"{mark} {c.name} ({c.weight} نقطة)")
                 with st.expander("📈 الشارت"):
-                    st.plotly_chart(price_chart(a, s), use_container_width=True, key=f"chart_{a.symbol}")
+                    pro_chart(a, s, height=480)
                 for w in s.warnings:
                     st.warning(w)
         for e in errors:
@@ -348,7 +382,7 @@ with tab5:
     )
     bt_syms = st.multiselect("الأصول", ALL_SYMBOLS, default=["GOLD", "BTC", "ETH"], format_func=label)
     if st.button("ابدأ الاختبار", type="primary"):
-        rows = []
+        rows, curves = [], {}
         for sym_ in bt_syms:
             with st.spinner(f"بختبر {label(sym_)}..."):
                 try:
@@ -360,9 +394,21 @@ with tab5:
                 "الأصل": label(sym_), "عدد الصفقات": rep.count,
                 "نسبة النجاح %": round(rep.win_rate), "متوسط الصفقة (R)": round(rep.avg_r, 2),
                 "المجموع (R)": round(rep.total_r, 1),
+                "Profit Factor": round(min(rep.profit_factor, 99), 2),
+                "أكبر نزول (R)": round(rep.max_drawdown_r, 1),
+                "أطول خسارات ورا بعض": rep.max_losing_streak,
             })
+            if rep.count:
+                curves[label(sym_)] = rep.equity
         if rows:
-            st.dataframe(rows, hide_index=True)
+            st.dataframe(rows, hide_index=True, use_container_width=True)
+            if curves:
+                st.markdown("##### 📈 منحنى الرصيد (بالـ R بعد كل صفقة)")
+                st.line_chart(pd.DataFrame({k: pd.Series(v) for k, v in curves.items()}))
+            st.caption(
+                "Profit Factor = المكاسب ÷ الخسائر (فوق 1.5 كويس). أكبر نزول = أسوأ فترة خسارة من القمة، "
+                "اعرفها عشان متتخضش لما تحصل."
+            )
             st.info(
                 "R = اللي كنت مستعد تخسره في الصفقة. لو خاطرت بـ 10$ في كل صفقة، "
                 "فـ +5R معناها مكسب 50$ تقريبًا. المهم إن متوسط الصفقة يبقى موجب، "
@@ -372,7 +418,7 @@ with tab5:
 with tab4:
     st.markdown(
         """
-**أسهل طريقة:** كلم NEXUS في أول تبويب، واكتب زي ما بتتكلم: "حلل الذهب"، "فيه صفقات؟"، "نسبة نجاح البترول".
+**أسهل طريقة:** كلم Li في أول تبويب، واكتب زي ما بتتكلم: "حلل الذهب"، "فيه صفقات؟"، "نسبة نجاح البترول".
 وعلى الموبايل تقدر تدوس على المايك في الكيبورد وتتكلم بصوتك بدل الكتابة.
 
 **الخطوات ببساطة:**
