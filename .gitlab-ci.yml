@@ -1,5 +1,5 @@
 tests:
   image: python:3.12-slim
   script:
-    - pip install -q pandas numpy pytest streamlit
+    - pip install -q pandas numpy pytest streamlit plotly
     - python -m pytest -q

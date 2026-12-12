@@ -100,3 +100,20 @@ def test_backtest_runs_and_is_consistent():
     assert 0 <= rep.win_rate <= 100
     strict = backtest_df(df, resolve("BTC"), min_confidence=90)
     assert strict.count <= rep.count
+
+
+def test_chart_builds():
+    from trade_agent.charts import price_chart
+    a = analyze_df(make_df(0.003, seed=4), resolve("BTC"))
+    fig = price_chart(a, build_setup(a))
+    assert len(fig.data) >= 5
+
+
+def test_cache(monkeypatch):
+    from trade_agent import data
+    calls = []
+    monkeypatch.setattr(data, "_fetch", lambda a, tf: calls.append(1) or make_df(0.001))
+    data.clear_cache()
+    data.get_candles(resolve("BTC"))
+    data.get_candles(resolve("BTC"))
+    assert len(calls) == 1

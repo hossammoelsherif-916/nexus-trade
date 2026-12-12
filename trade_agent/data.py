@@ -1,5 +1,7 @@
 """جلب بيانات الشموع (Open/High/Low/Close/Volume)."""
 
+import time
+
 import pandas as pd
 
 from .assets import Asset
@@ -43,12 +45,31 @@ def _crypto_fallback(asset: Asset, timeframe: str) -> pd.DataFrame:
     return _from_yahoo(alt, timeframe)
 
 
-def get_candles(asset: Asset, timeframe: str = "1d") -> pd.DataFrame:
-    if timeframe not in TIMEFRAMES:
-        raise ValueError(f"الفريم لازم يكون واحد من: {', '.join(TIMEFRAMES)}")
+CACHE_SECONDS = 60  # منطلبش نفس البيانات من السوق أكتر من مرة في الدقيقة
+_cache: dict[tuple[str, str], tuple[float, pd.DataFrame]] = {}
+
+
+def clear_cache() -> None:
+    _cache.clear()
+
+
+def _fetch(asset: Asset, timeframe: str) -> pd.DataFrame:
     if asset.kind == "commodity":
         return _from_yahoo(asset, timeframe)
     try:
         return _from_binance(asset, timeframe)
     except Exception:
         return _crypto_fallback(asset, timeframe)
+
+
+def get_candles(asset: Asset, timeframe: str = "1d") -> pd.DataFrame:
+    """أسعار حقيقية من السوق. آخر شمعة هي الشمعة الحالية (لسه بتتحرك)."""
+    if timeframe not in TIMEFRAMES:
+        raise ValueError(f"الفريم لازم يكون واحد من: {', '.join(TIMEFRAMES)}")
+    key = (asset.source_symbol, timeframe)
+    hit = _cache.get(key)
+    if hit and time.time() - hit[0] < CACHE_SECONDS:
+        return hit[1]
+    df = _fetch(asset, timeframe)
+    _cache[key] = (time.time(), df)
+    return df

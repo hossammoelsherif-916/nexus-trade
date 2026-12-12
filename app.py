@@ -1,14 +1,17 @@
 """الواجهة: افتحها بالأمر  streamlit run app.py"""
 
+from datetime import datetime
+
 import streamlit as st
 
 from trade_agent.analyzer import analyze
 from trade_agent.backtest import backtest
 from trade_agent.confidence import label as conf_label
 from trade_agent.assets import COMMODITIES, POPULAR_CRYPTO, default_watchlist
-from trade_agent.data import TIMEFRAMES
+from trade_agent.charts import price_chart
+from trade_agent.data import TIMEFRAMES, clear_cache
 from trade_agent.ideas import AVOID, BUY, WAIT, suggest
-from trade_agent.setups import find_setups
+from trade_agent.setups import build_setup, find_setups
 
 st.set_page_config(page_title="مساعد التداول للمبتدئين", page_icon="📈", layout="wide")
 st.markdown(
@@ -47,6 +50,10 @@ with st.sidebar:
     st.caption("المبتدئ يفضل يخليها 1% أو أقل.")
     min_conf = st.slider("أقل درجة ثقة للصفقات", 50, 95, 65, 5)
     st.caption("كل ما ترفعها، الصفقات تقل بس تبقى أقوى.")
+    st.divider()
+    if st.button("🔄 حدّث الأسعار دلوقتي"):
+        clear_cache()
+    auto = st.checkbox("تحديث تلقائي كل دقيقة (لتبويب التحليل)")
     extra = st.text_input("عملات إضافية (مفصولة بفاصلة)", placeholder="PEPE, ARB, SUI")
 
 watch = default_watchlist() + [s.strip().upper() for s in extra.split(",") if s.strip()]
@@ -60,19 +67,37 @@ with tab1:
     sym = st.selectbox("اختار الأصل", ALL_SYMBOLS, format_func=label)
     custom = st.text_input("أو اكتب رمز أي عملة رقمية", placeholder="مثلاً: SUI")
     if st.button("حلل", type="primary"):
-        target = custom.strip() or sym
-        with st.spinner("بجيب البيانات وبحلل..."):
+        st.session_state["target"] = custom.strip() or sym
+
+    @st.fragment(run_every=60 if auto else None)
+    def show_analysis():
+        target = st.session_state.get("target")
+        if not target:
+            return
+        if auto:
+            clear_cache()
+        with st.spinner("بجيب الأسعار من السوق وبحلل..."):
             try:
                 a = analyze(target, tf)
             except Exception as e:  # noqa: BLE001
-                st.error(f"حصلت مشكلة: {e}")
-            else:
-                c1, c2, c3, c4 = st.columns(4)
-                c1.metric("السعر", fmt(a.price), f"{a.change_pct:+.1f}%")
-                c2.metric("الاتجاه", a.trend)
-                c3.metric("RSI", f"{a.rsi:.0f}")
-                c4.metric("التقييم", f"{a.score_label} ({a.score})")
-                st.markdown("\n".join(f"- {n}" for n in a.notes))
+                st.error(f"حصلت مشكلة في جلب الأسعار: {e}")
+                return
+        setup = build_setup(a, capital, risk)
+        c1, c2, c3, c4 = st.columns(4)
+        c1.metric("السعر الحالي", fmt(a.price), f"{a.change_pct:+.1f}%")
+        c2.metric("الاتجاه", a.trend)
+        c3.metric("RSI", f"{a.rsi:.0f}")
+        c4.metric("التقييم", f"{a.score_label} ({a.score})")
+        st.caption(f"آخر تحديث: {datetime.now():%H:%M:%S}")
+        st.plotly_chart(price_chart(a, setup), use_container_width=True)
+        st.markdown("\n".join(f"- {n}" for n in a.notes))
+        if setup:
+            st.success(
+                f"فيه صفقة {setup.kind} (ثقة {setup.confidence}/100): دخول {fmt(setup.entry)} · "
+                f"وقف {fmt(setup.stop)} · هدف {fmt(setup.target1)}. تفاصيلها في تبويب الصفقات."
+            )
+
+    show_analysis()
 
 with tab2:
     st.subheader("أنهي أصول تستاهل المراقبة؟")
@@ -119,6 +144,8 @@ with tab3:
                     for c in s.checks:
                         mark = "✅" if c.passed else ("➖" if c.passed is None else "❌")
                         st.markdown(f"{mark} {c.name} ({c.weight} نقطة)")
+                with st.expander("📈 الشارت"):
+                    st.plotly_chart(price_chart(a, s), use_container_width=True, key=f"chart_{a.symbol}")
                 for w in s.warnings:
                     st.warning(w)
         for e in errors:

@@ -31,6 +31,7 @@ class Analysis:
     higher_tf_up: bool = False   # الاتجاه على الفريم الأكبر صاعد؟
     volume_ok: bool | None = None  # الحجم كويس؟ (None = مفيش بيانات حجم)
     notes: list[str] = field(default_factory=list)
+    candles: pd.DataFrame | None = field(default=None, repr=False)  # الشموع مع المؤشرات (للشارت)
 
     @property
     def score_label(self) -> str:
@@ -127,6 +128,7 @@ def analyze_df(df: pd.DataFrame, asset: Asset, timeframe: str = "1d") -> Analysi
         trend=trend, rsi=r, rsi_state=rsi_state, volatility_pct=vol, atr=a,
         support=support, resistance=resistance, ema20=e20, ema50=e50, ema200=e200,
         change_pct=change, score=score, higher_tf_up=higher_tf_up, volume_ok=volume_ok, notes=notes,
+        candles=d,
     )
 
 
