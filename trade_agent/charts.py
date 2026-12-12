@@ -41,7 +41,7 @@ def price_chart(a: Analysis, setup=None, bars: int = BARS) -> go.Figure:
         fig.add_hline(y=y, line=dict(color=c, dash="dot", width=1), row=2, col=1)
 
     fig.update_layout(
-        height=620, margin=dict(l=10, r=10, t=30, b=10), xaxis_rangeslider_visible=False,
+        height=760, margin=dict(l=10, r=10, t=30, b=10), xaxis_rangeslider_visible=False,
         legend=dict(orientation="h", y=1.04, x=0), hovermode="x unified",
         title=f"{a.name_ar} ({a.symbol}) · {a.timeframe}",
     )

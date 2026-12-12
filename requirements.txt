@@ -1,5 +1,1 @@
-pandas>=2.0
-yfinance>=0.2.40
-ccxt>=4.0
-streamlit>=1.30
-plotly>=5.18
+cGFuZGFzPj0yLjAKeWZpbmFuY2U+PTAuMi40MApjY3h0Pj00LjAKc3RyZWFtbGl0Pj0xLjMwCnBsb3RseT49NS4xOAphbnRocm9waWM+PTIuMjAK

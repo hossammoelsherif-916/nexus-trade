@@ -169,7 +169,7 @@ def _post(url: str, data: bytes, headers: dict | None = None) -> None:
 
 def notify(cfg: dict, text: str) -> list[str]:
     """يبعت التنبيه على كل القنوات المتظبطة. بيرجع أسماء القنوات اللي اتبعت عليها."""
-    msg = f"🤖 جارفيس\n{text}\n\n(تنبيه آلي، مش نصيحة مالية)"
+    msg = f"🤖 NEXUS\n{text}\n\n(تنبيه آلي، مش نصيحة مالية)"
     sent = []
     if cfg.get("telegram_token") and cfg.get("telegram_chat_id"):
         url = f"https://api.telegram.org/bot{cfg['telegram_token']}/sendMessage"
@@ -177,7 +177,7 @@ def notify(cfg: dict, text: str) -> list[str]:
         sent.append("telegram")
     if cfg.get("ntfy_topic"):
         _post(f"https://ntfy.sh/{urllib.parse.quote(cfg['ntfy_topic'])}", msg.encode("utf-8"),
-              {"Title": "Jarvis Trading Alert"})
+              {"Title": "NEXUS_TRADE Alert"})
         sent.append("ntfy")
     return sent
 
@@ -194,7 +194,7 @@ def telegram_chat_id(token: str) -> str | None:
 
 
 def run_forever() -> None:
-    print("🤖 جارفيس بيراقب السوق... (اقفل الشباك ده عشان توقف التنبيهات)")
+    print("🤖 NEXUS بيراقب السوق... (اقفل الشباك ده عشان توقف التنبيهات)")
     while True:
         cfg = load_config()
         if cfg.get("enabled", True):
