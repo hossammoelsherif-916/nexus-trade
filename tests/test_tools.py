@@ -258,6 +258,10 @@ def test_realtime_feeds_and_html():
     h = realtime_html("SOL", "15m", levels_from(a))
     assert "SOLUSDT" in h and "@kline_" in h and "wss://stream.binance.com" in h and "__" not in h.replace("__widget", "")
     assert "fstream.binance.com" in realtime_html("SILVER", "1h")
+    # زي تطبيق Binance: كل صفقة بتحرك السعر، عدّاد قفلة الشمعة، EMA 7/25/99 و MACD
+    assert "@aggTrade" in h and "id=\"cd\"" in h and "EMA(" in h and "MACD" in h
+    from trade_agent.realtime import frame_height
+    assert frame_height(680) > 680 + 110
 
 
 def test_commodity_uses_live_feed_then_yahoo(monkeypatch):

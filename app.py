@@ -17,7 +17,7 @@ from trade_agent.assets import COMMODITIES, POPULAR_CRYPTO, default_watchlist
 from trade_agent.pro_chart import pro_chart_html
 from trade_agent.theme import CSS, header_html
 from trade_agent.live_chart import widget_html
-from trade_agent.realtime import levels_from, realtime_html, ticker_strip_html
+from trade_agent.realtime import frame_height, levels_from, realtime_html, ticker_strip_html
 from trade_agent.data import TIMEFRAMES
 from trade_agent.ideas import AVOID, BUY, WAIT, suggest
 from trade_agent.jarvis import HELP_TEXT, ollama_models, respond
