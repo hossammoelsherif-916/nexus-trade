@@ -1,0 +1,71 @@
+"""شكل المنصة: ثيم داكن احترافي بألوان المنصات العالمية + شريط أسعار لحظي."""
+
+import json
+
+CSS = """
+<style>
+:root{--bg:#0B0E11;--panel:#181A20;--panel2:#1E2329;--line:#2B3139;--txt:#EAECEF;--muted:#848E9C;
+      --gold:#F0B90B;--up:#0ECB81;--down:#F6465D;}
+body, .stApp, .stMarkdown, p, li, label, h1, h2, h3, h4, h5 {direction: rtl; text-align: right;}
+.stApp{background:var(--bg);}
+header[data-testid="stHeader"]{background:transparent;}
+.block-container{padding-top:1.2rem;max-width:1600px;}
+h1,h2,h3,h4,h5{color:var(--txt);font-weight:700;}
+/* الشريط العلوي */
+.nx-top{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 18px;margin-bottom:8px;}
+.nx-brand{font-size:24px;font-weight:800;letter-spacing:.5px;color:var(--txt);direction:ltr;}
+.nx-brand span{color:var(--gold);}
+.nx-pill{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 10px;margin-inline-start:6px;}
+.nx-pill.live{color:var(--up);border-color:#0ECB8155;}
+/* التبويبات زي قوائم المنصات */
+.stTabs [data-baseweb="tab-list"]{gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 6px;}
+.stTabs [data-baseweb="tab"]{height:40px;padding:0 14px;border-radius:8px;color:var(--muted);font-weight:600;}
+.stTabs [aria-selected="true"]{color:var(--txt)!important;background:var(--panel2);}
+.stTabs [data-baseweb="tab-highlight"]{background:var(--gold);}
+.stTabs [data-baseweb="tab-border"]{display:none;}
+/* الكروت والأرقام */
+[data-testid="stMetric"]{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;}
+[data-testid="stMetricLabel"]{color:var(--muted)!important;}
+[data-testid="stMetricValue"]{font-weight:700;direction:ltr;text-align:right;}
+[data-testid="stVerticalBlockBorderWrapper"]{border-color:var(--line)!important;border-radius:10px!important;background:var(--panel);}
+[data-testid="stExpander"]{border-color:var(--line)!important;border-radius:10px;background:var(--panel);}
+/* الأزرار: الأساسي أصفر بخط غامق زي Binance */
+.stButton>button,.stFormSubmitButton>button{border-radius:8px;font-weight:600;border:1px solid var(--line);}
+.stButton>button[kind="primary"],.stFormSubmitButton>button[kind="primary"]{background:var(--gold);color:#181A20;border:none;}
+.stButton>button[kind="primary"]:hover,.stFormSubmitButton>button[kind="primary"]:hover{background:#FCD535;color:#181A20;}
+[data-testid="stSidebar"]{background:var(--panel);border-left:1px solid var(--line);}
+[data-testid="stChatMessage"]{background:var(--panel);border:1px solid var(--line);border-radius:12px;}
+iframe{border-radius:10px;}
+.nx-up{color:var(--up);font-weight:700;} .nx-down{color:var(--down);font-weight:700;}
+</style>
+"""
+
+TAPE_SYMBOLS = [
+    ("BINANCE:BTCUSDT", "BTC"), ("BINANCE:ETHUSDT", "ETH"), ("BINANCE:BNBUSDT", "BNB"),
+    ("BINANCE:SOLUSDT", "SOL"), ("BINANCE:XRPUSDT", "XRP"), ("OANDA:XAUUSD", "الذهب"),
+    ("OANDA:XAGUSD", "الفضة"), ("TVC:USOIL", "البترول"), ("TVC:UKOIL", "برنت"),
+    ("BINANCE:DOGEUSDT", "DOGE"), ("BINANCE:ADAUSDT", "ADA"),
+]
+
+
+def header_html(version: str) -> str:
+    return (
+        '<div class="nx-top"><div class="nx-brand">NEXUS<span>_TRADE</span></div>'
+        f'<div><span class="nx-pill live">● السوق لايف</span><span class="nx-pill">Spot فقط</span>'
+        f'<span class="nx-pill">v{version}</span></div></div>'
+    )
+
+
+def ticker_tape_html() -> str:
+    """شريط أسعار لحظي (ويدجت TradingView المجانية)."""
+    cfg = {
+        "symbols": [{"proName": s, "title": t} for s, t in TAPE_SYMBOLS],
+        "showSymbolLogo": True, "isTransparent": True, "displayMode": "adaptive",
+        "colorTheme": "dark", "locale": "ar_AE",
+    }
+    return f"""<style>html,body{{margin:0;padding:0;background:#0B0E11}}</style>
+<div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div>
+<script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js" async>
+{json.dumps(cfg, ensure_ascii=False)}
+</script></div>"""
