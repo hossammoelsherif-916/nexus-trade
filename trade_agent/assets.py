@@ -22,6 +22,15 @@ COMMODITIES = {
     "BRENT": Asset("BRENT", "البترول (برنت)", "commodity", "BZ=F"),
 }
 
+# مصدر لحظي للسلع: عقود Binance الدائمة على الذهب والفضة والبترول (بتتحرك مع السعر العالمي لحظة بلحظة).
+# بنستخدمها كمصدر سعر بس. لو مش متاحة، بنرجع لـ Yahoo (متأخر شوية).
+COMMODITY_FEEDS = {
+    "GOLD": ("futures", "XAUUSDT"),
+    "SILVER": ("futures", "XAGUSDT"),
+    "OIL": ("futures", "CLUSDT"),
+    "BRENT": ("futures", "BZUSDT"),
+}
+
 # أشهر العملات الرقمية. تقدر تكتب أي عملة تانية موجودة على Binance مقابل USDT.
 POPULAR_CRYPTO = [
     "BTC", "ETH", "BNB", "SOL", "XRP", "ADA", "DOGE", "TON",

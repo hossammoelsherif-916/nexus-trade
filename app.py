@@ -17,6 +17,7 @@ from trade_agent.assets import COMMODITIES, POPULAR_CRYPTO, default_watchlist
 from trade_agent.pro_chart import pro_chart_html
 from trade_agent.theme import CSS, header_html, ticker_tape_html
 from trade_agent.live_chart import widget_html
+from trade_agent.realtime import levels_from, realtime_html
 from trade_agent.data import TIMEFRAMES, clear_cache
 from trade_agent.ideas import AVOID, BUY, WAIT, suggest
 from trade_agent.jarvis import HELP_TEXT, ollama_models, respond
@@ -50,6 +51,12 @@ components.html(ticker_tape_html(), height=50)
 
 def pro_chart(a, setup=None, height: int = 560) -> None:
     components.html(pro_chart_html(a, setup, height), height=height + 10)
+
+
+def live_chart(symbol: str, timeframe: str, a=None, setup=None, height: int = 640) -> None:
+    """شارت لحظي من Binance (الشمعة بتتحرك مع كل صفقة في السوق)، ومعاه خطوط الصفقة لو موجودة."""
+    levels = levels_from(a, setup) if a is not None else []
+    components.html(realtime_html(symbol, timeframe, levels, height), height=height + 110)
 
 
 @st.cache_data(ttl=600, show_spinner=False)
@@ -168,8 +175,12 @@ with tab0:
     for i, m in enumerate(st.session_state.chat):
         with st.chat_message(m["role"], avatar="🤖" if m["role"] == "assistant" else "🧑"):
             st.markdown(m["content"])
+            last = i == len(st.session_state.chat) - 1
             for ca, cs in m.get("charts", []):
-                pro_chart(ca, cs, height=440)
+                if last:  # آخر رد بشارت لحظي، والقديم ثابت عشان الجهاز ميتقلش
+                    live_chart(ca.symbol, ca.timeframe, ca, cs, height=440)
+                else:
+                    pro_chart(ca, cs, height=440)
     prompt = st.chat_input("اكتب لـ Li... (مثلًا: حلل الفضة)") or preset
     if prompt:
         st.session_state.chat.append({"role": "user", "content": prompt})
@@ -189,8 +200,13 @@ with tab_live:
     live_sym = c1.selectbox("الأصل", ALL_SYMBOLS, format_func=label, key="live_sym")
     live_tf = c2.selectbox("الفريم", list(TIMEFRAMES), index=list(TIMEFRAMES).index("1h"),
                            format_func=lambda k: TIMEFRAMES[k], key="live_tf")
-    st.caption("أسعار لحظية من TradingView. تقدر تغيّر الفريم والأدوات من جوه الشارت نفسه.")
-    components.html(widget_html(live_sym, live_tf, height=780), height=790)
+    src = st.radio("مصدر الشارت", ["⚡ لحظي من Binance", "🛠️ TradingView (أدوات رسم ومؤشرات)"], horizontal=True,
+                   help="اللحظي بيتحرك مع كل صفقة في السوق. TradingView فيه أدوات رسم بس أسعاره في النسخة المجانية ممكن تبقى متأخرة.")
+    if src.startswith("⚡"):
+        live_chart(live_sym, live_tf, height=700)
+    else:
+        st.caption("نسخة TradingView المجانية أحيانًا بتعرض \"بيانات استرشادية\" (متأخرة شوية). للسعر اللحظي اختار \"لحظي من Binance\".")
+        components.html(widget_html(live_sym, live_tf, height=780), height=790)
 
 with tab_alerts:
     st.subheader("🔔 تنبيهات الحركات الشاذة")
@@ -282,7 +298,7 @@ with tab1:
         c5.metric("التقييم", f"{a.score_label} ({a.score})")
         left, right = st.columns([3, 1])
         with left:
-            components.html(widget_html(target, tf, height=720), height=730)
+            live_chart(target, tf, a, setup, height=640)
         with right:
             with st.container(border=True):
                 st.markdown("##### 🎯 الصفقة")
@@ -304,8 +320,6 @@ with tab1:
                 st.markdown("##### 📝 ملاحظات Li")
                 st.markdown("\n".join(f"- {n}" for n in a.notes))
                 st.caption(f"آخر تحديث: {datetime.now():%H:%M:%S}")
-        st.markdown("##### 📐 شارت المستويات (دعم · مقاومة · دخول · وقف · أهداف)")
-        pro_chart(a, setup)
 
     show_analysis()
 
@@ -367,8 +381,8 @@ with tab3:
                     for c in s.checks:
                         mark = "✅" if c.passed else ("➖" if c.passed is None else "❌")
                         st.markdown(f"{mark} {c.name} ({c.weight} نقطة)")
-                with st.expander("📈 الشارت"):
-                    pro_chart(a, s, height=480)
+                with st.expander("📈 الشارت (لحظي)"):
+                    live_chart(a.symbol, a.timeframe, a, s, height=480)
                 for w in s.warnings:
                     st.warning(w)
         for e in errors:

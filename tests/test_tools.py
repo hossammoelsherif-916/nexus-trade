@@ -246,3 +246,33 @@ def test_assistant_named_li():
     from trade_agent.jarvis import CLAUDE_SYSTEM, HELP_TEXT
 
     assert "Li" in HELP_TEXT and "Li" in CLAUDE_SYSTEM
+
+
+def test_realtime_feeds_and_html():
+    from trade_agent.realtime import feed_for, levels_from, realtime_html
+
+    assert feed_for("GOLD") == ("futures", "XAUUSDT", "الذهب")
+    assert feed_for("ذهب")[1] == "XAUUSDT" and feed_for("OIL")[1] == "CLUSDT" and feed_for("BRENT")[1] == "BZUSDT"
+    assert feed_for("sol")[:2] == ("spot", "SOLUSDT")
+    a = analyze_df(make_df(0.003, seed=4), resolve("SOL"))
+    h = realtime_html("SOL", "15m", levels_from(a))
+    assert "SOLUSDT" in h and "@kline_" in h and "wss://stream.binance.com" in h and "__" not in h.replace("__widget", "")
+    assert "fstream.binance.com" in realtime_html("SILVER", "1h")
+
+
+def test_commodity_uses_live_feed_then_yahoo(monkeypatch):
+    from trade_agent import data
+    from trade_agent.assets import resolve as res
+
+    seen = []
+    monkeypatch.setattr(data, "_from_binance_futures", lambda sym, tf: seen.append(sym) or make_df(0.001))
+    data.clear_cache()
+    data.get_candles(res("GOLD"), "1h")
+    assert seen == ["XAUUSDT"]
+
+    def boom(sym, tf):
+        raise OSError("blocked")
+    monkeypatch.setattr(data, "_from_binance_futures", boom)
+    monkeypatch.setattr(data, "_from_yahoo", lambda asset, tf: make_df(0.002))
+    data.clear_cache()
+    assert len(data.get_candles(res("SILVER"), "1h")) > 0

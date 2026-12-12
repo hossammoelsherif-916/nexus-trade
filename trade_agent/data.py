@@ -4,7 +4,7 @@ import time
 
 import pandas as pd
 
-from .assets import Asset
+from .assets import COMMODITY_FEEDS, Asset
 
 # الفريمات المتاحة. للمبتدئ: اليومي (1d) هو الأنسب والأهدى.
 TIMEFRAMES = {
@@ -45,6 +45,25 @@ def _from_binance(asset: Asset, timeframe: str, limit: int = 400) -> pd.DataFram
     return df.set_index("time")
 
 
+FAPI = "https://fapi.binance.com/fapi/v1/klines"
+
+
+def _from_binance_futures(symbol: str, timeframe: str, limit: int = 400) -> pd.DataFrame:
+    """الذهب/الفضة/البترول لحظي من عقود Binance الدائمة (مصدر سعر بس)."""
+    import json
+    import urllib.request
+
+    url = f"{FAPI}?symbol={symbol}&interval={timeframe}&limit={limit}"
+    with urllib.request.urlopen(url, timeout=15) as r:
+        rows = json.load(r)
+    if not rows:
+        raise RuntimeError(f"مفيش بيانات لـ {symbol}")
+    df = pd.DataFrame([row[:6] for row in rows], columns=["time", "open", "high", "low", "close", "volume"])
+    df[["open", "high", "low", "close", "volume"]] = df[["open", "high", "low", "close", "volume"]].astype(float)
+    df["time"] = pd.to_datetime(df["time"], unit="ms", utc=True)
+    return df.set_index("time")
+
+
 def _crypto_fallback(asset: Asset, timeframe: str) -> pd.DataFrame:
     """لو Binance مش متاحة في بلدك، نجرب Yahoo (مثلاً BTC-USD)."""
     alt = Asset(asset.key, asset.name_ar, "crypto", f"{asset.key}-USD")
@@ -61,6 +80,12 @@ def clear_cache() -> None:
 
 def _fetch(asset: Asset, timeframe: str) -> pd.DataFrame:
     if asset.kind == "commodity":
+        feed = COMMODITY_FEEDS.get(asset.key)
+        if feed:
+            try:
+                return _from_binance_futures(feed[1], timeframe)
+            except Exception:
+                pass
         return _from_yahoo(asset, timeframe)
     try:
         return _from_binance(asset, timeframe)
