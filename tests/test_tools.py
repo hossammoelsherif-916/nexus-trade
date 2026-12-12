@@ -188,3 +188,31 @@ def test_claude_brain(monkeypatch, tmp_path):
     monkeypatch.setattr(jarvis, "analyze", lambda s, tf="1d": analyze_df(make_df(0.003), resolve(s), tf))
     r = jarvis.respond("ايه رأيك في الذهب على المدى الطويل وازاي افكر فيه", use_claude=True, claude_key="k")
     assert "رد Claude" in r.text and "NEXUS_TRADE" in seen["system"] and "بيانات السوق" in seen["system"]
+
+
+def test_updater(monkeypatch, tmp_path):
+    import io, zipfile
+    from trade_agent import updater
+    assert updater.is_newer("2.1.0", "2.0.9") and not updater.is_newer("2.0.0", "2.0.0")
+    root = tmp_path / "app"
+    (root / ".venv").mkdir(parents=True)
+    (root / ".venv" / "keep.txt").write_text("venv")
+    (root / "nexus_secrets.json").write_text('{"anthropic_api_key": "x"}')
+    (root / "VERSION").write_text("1.0.0")
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("trade-agent-main-abc/VERSION", "2.0.0\n")
+        z.writestr("trade-agent-main-abc/app.py", "print('new')")
+        z.writestr("trade-agent-main-abc/.venv/keep.txt", "HACK")
+        z.writestr("trade-agent-main-abc/nexus_secrets.json", "{}")
+        z.writestr("trade-agent-main-abc/requirements.txt", "")
+    monkeypatch.setattr(updater, "ROOT", root)
+    monkeypatch.setattr(updater, "VERSION_FILE", root / "VERSION")
+    monkeypatch.setattr(updater, "SECRETS", root / "nexus_secrets.json")
+    monkeypatch.setattr(updater, "_get", lambda url, timeout: b"2.0.0" if "VERSION" in url else buf.getvalue())
+    monkeypatch.setattr(updater.subprocess, "run", lambda *a, **k: None)
+    assert updater.check() == {"local": "1.0.0", "remote": "2.0.0", "available": True}
+    assert updater.apply_update() == "2.0.0"
+    assert (root / "app.py").read_text() == "print('new')"
+    assert (root / ".venv" / "keep.txt").read_text() == "venv"
+    assert "x" in (root / "nexus_secrets.json").read_text()
