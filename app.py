@@ -7,6 +7,7 @@ import streamlit.components.v1 as components
 
 from trade_agent import alerts as alerts_mod
 from trade_agent import claude_brain
+from trade_agent import updater
 from trade_agent.analyzer import analyze
 from trade_agent.backtest import backtest
 from trade_agent.confidence import label as conf_label
@@ -44,6 +45,41 @@ def fmt(x: float) -> str:
 
 
 st.title("🤖 NEXUS_TRADE · مساعد التداول (Spot)")
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def _update_info() -> dict:
+    return updater.check()
+
+
+@st.fragment(run_every=600)
+def update_banner():
+    """بيشيّك على GitLab كل 10 دقايق، ولو فيه نسخة جديدة يظهر إشعار حتى والبرنامج مفتوح."""
+    info = _update_info()
+    if not info["available"]:
+        return
+    if st.session_state.get("update_toast") != info["remote"]:
+        st.toast(f"🆕 فيه تحديث جديد لـ NEXUS_TRADE (نسخة {info['remote']})", icon="🔔")
+        st.session_state["update_toast"] = info["remote"]
+    with st.container(border=True):
+        c1, c2 = st.columns([3, 1])
+        c1.markdown(f"🆕 **فيه تحديث جديد لـ NEXUS_TRADE**: نسخة {info['remote']} (اللي عندك {info['local']}).")
+        if c2.button("⬇️ حدّث دلوقتي", type="primary", use_container_width=True):
+            with st.spinner("بنزّل التحديث... (ممكن ياخد شوية حسب سرعة النت)"):
+                try:
+                    updater.apply_update()
+                except Exception as e:  # noqa: BLE001
+                    st.error(f"التحديث فشل: {e}")
+                    return
+            _update_info.clear()
+            if updater.restart_app():
+                st.success("✅ اتحدّث! البرنامج هيقفل ويفتح تاني لوحده خلال ثواني.")
+            else:
+                st.success("✅ اتحدّث! اقفل البرنامج وافتحه تاني.")
+
+
+update_banner()
+
 with st.expander("⚠️ تنبيه مهم قبل ما تبدأ"):
     st.warning(DISCLAIMER)
 
@@ -90,6 +126,24 @@ with st.sidebar:
         llm = st.selectbox("موديل Ollama", models, index=default)
     else:
         st.caption("NEXUS هيرد على أوامر التداول بس.")
+    st.divider()
+    with st.expander(f"🔄 التحديثات (نسختك {updater.local_version()})"):
+        info = _update_info()
+        if info["remote"] is None:
+            st.caption("مش قادر أشوف التحديثات على GitLab. لو المشروع private، حط توكن قراءة (read_api) من "
+                       "GitLab ← Preferences ← Access tokens. بيتحفظ على جهازك بس.")
+            tok = st.text_input("توكن GitLab", type="password", key="gl_tok")
+            if st.button("💾 احفظ التوكن") and tok.strip():
+                updater.save_token(tok)
+                _update_info.clear()
+                st.rerun()
+        elif info["available"]:
+            st.info(f"فيه نسخة جديدة {info['remote']}، دوس \"حدّث دلوقتي\" فوق.")
+        else:
+            st.caption("✅ عندك آخر نسخة.")
+        if st.button("🔍 شيّك دلوقتي"):
+            _update_info.clear()
+            st.rerun()
     extra = st.text_input("عملات إضافية (مفصولة بفاصلة)", placeholder="PEPE, ARB, SUI")
 
 watch = default_watchlist() + [s.strip().upper() for s in extra.split(",") if s.strip()]
