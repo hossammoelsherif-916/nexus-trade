@@ -11,9 +11,10 @@ from trade_agent.assets import COMMODITIES, POPULAR_CRYPTO, default_watchlist
 from trade_agent.charts import price_chart
 from trade_agent.data import TIMEFRAMES, clear_cache
 from trade_agent.ideas import AVOID, BUY, WAIT, suggest
+from trade_agent.jarvis import HELP_TEXT, ollama_models, respond
 from trade_agent.setups import build_setup, find_setups
 
-st.set_page_config(page_title="مساعد التداول للمبتدئين", page_icon="📈", layout="wide")
+st.set_page_config(page_title="جارفيس - مساعد التداول", page_icon="🤖", layout="wide", initial_sidebar_state="collapsed")
 st.markdown(
     "<style>body, .stApp, .stMarkdown, p, li, label, h1, h2, h3 {direction: rtl; text-align: right;}</style>",
     unsafe_allow_html=True,
@@ -38,8 +39,9 @@ def fmt(x: float) -> str:
     return f"{x:,.2f}" if x >= 1 else f"{x:.6g}"
 
 
-st.title("📈 مساعد التداول للمبتدئين (Spot فقط)")
-st.warning(DISCLAIMER)
+st.title("🤖 جارفيس · مساعد التداول (Spot)")
+with st.expander("⚠️ تنبيه مهم قبل ما تبدأ"):
+    st.warning(DISCLAIMER)
 
 with st.sidebar:
     st.header("⚙️ الإعدادات")
@@ -54,13 +56,48 @@ with st.sidebar:
     if st.button("🔄 حدّث الأسعار دلوقتي"):
         clear_cache()
     auto = st.checkbox("تحديث تلقائي كل دقيقة (لتبويب التحليل)")
+    st.divider()
+    models = ollama_models()
+    if models:
+        default = next((i for i, m in enumerate(models) if "qwen" in m.lower()), 0)
+        llm = st.selectbox("🧠 عقل جارفيس للأسئلة العامة (Ollama)", models, index=default)
+    else:
+        llm = None
+        st.caption("🧠 Ollama مش شغال، فجارفيس هيرد على أوامر التداول بس.")
     extra = st.text_input("عملات إضافية (مفصولة بفاصلة)", placeholder="PEPE, ARB, SUI")
 
 watch = default_watchlist() + [s.strip().upper() for s in extra.split(",") if s.strip()]
 
-tab1, tab2, tab3, tab5, tab4 = st.tabs(
-    ["🔍 1. حلل أصل", "💡 2. اقتراحات", "🎯 3. الصفقات", "📊 4. اختبار تاريخي", "📚 ازاي أستخدمها"]
+tab0, tab1, tab2, tab3, tab5, tab4 = st.tabs(
+    ["🤖 جارفيس", "🔍 1. حلل أصل", "💡 2. اقتراحات", "🎯 3. الصفقات", "📊 4. اختبار تاريخي", "📚 ازاي أستخدمها"]
 )
+
+with tab0:
+    if "chat" not in st.session_state:
+        st.session_state.chat = [{"role": "assistant", "content": "أهلًا! " + HELP_TEXT}]
+    quick = st.columns(4)
+    preset = None
+    for col, q in zip(quick, ["حلل الذهب", "حلل BTC", "هات اقتراحات", "فيه صفقات؟"]):
+        if col.button(q, use_container_width=True):
+            preset = q
+    for i, m in enumerate(st.session_state.chat):
+        with st.chat_message(m["role"], avatar="🤖" if m["role"] == "assistant" else "🧑"):
+            st.markdown(m["content"])
+            for j, (ca, cs) in enumerate(m.get("charts", [])):
+                st.plotly_chart(price_chart(ca, cs), use_container_width=True, key=f"jc_{i}_{j}")
+    prompt = st.chat_input("اكتب لجارفيس... (مثلًا: حلل الفضة)") or preset
+    if prompt:
+        st.session_state.chat.append({"role": "user", "content": prompt})
+        with st.spinner("جارفيس بيفكر..."):
+            history = [{"role": m["role"], "content": m["content"]} for m in st.session_state.chat[:-1]]
+            r = respond(prompt, tf, capital, risk, min_conf, history, llm)
+        charts = [(r.analysis, r.setup)] if r.analysis is not None else []
+        charts += r.extra_charts
+        st.session_state.chat.append({"role": "assistant", "content": r.text, "charts": charts})
+        st.rerun()
+    if len(st.session_state.chat) > 1 and st.button("🧹 امسح المحادثة"):
+        del st.session_state["chat"]
+        st.rerun()
 
 with tab1:
     st.subheader("حلل أصل واحد")
@@ -183,6 +220,9 @@ with tab5:
 with tab4:
     st.markdown(
         """
+**أسهل طريقة:** كلم جارفيس في أول تبويب، واكتب زي ما بتتكلم: "حلل الذهب"، "فيه صفقات؟"، "نسبة نجاح البترول".
+وعلى الموبايل تقدر تدوس على المايك في الكيبورد وتتكلم بصوتك بدل الكتابة.
+
 **الخطوات ببساطة:**
 1. **حلل:** اختار أصل واعرف هو طالع ولا نازل.
 2. **اقتراحات:** شوف القائمة كلها مرتبة. 🟢 تستاهل تبص عليها، 🟡 استنى، 🔴 ابعد.

@@ -117,3 +117,23 @@ def test_cache(monkeypatch):
     data.get_candles(resolve("BTC"))
     data.get_candles(resolve("BTC"))
     assert len(calls) == 1
+
+
+def test_jarvis_parsing():
+    from trade_agent.jarvis import detect_intent, find_symbols
+    assert detect_intent("حلل الذهب") == "analyze"
+    assert detect_intent("فيه صفقات؟") == "setups"
+    assert detect_intent("نسبة نجاح البترول") == "backtest"
+    assert detect_intent("هات اقتراحات") == "ideas"
+    assert find_symbols("حلل الذهب") == ["GOLD"]
+    assert "BTC" in find_symbols("ايه اخبار btc")
+    assert "SILVER" in find_symbols("صفقات الفضة")
+
+
+def test_jarvis_respond_offline(monkeypatch):
+    from trade_agent import jarvis
+    monkeypatch.setattr(jarvis, "analyze", lambda s, tf="1d": analyze_df(make_df(0.003), resolve(s), tf))
+    r = jarvis.respond("حلل الذهب")
+    assert r.analysis is not None and "الذهب" in r.text
+    r = jarvis.respond("ازيك يا جارفيس عامل ايه في الدنيا")
+    assert r.text
