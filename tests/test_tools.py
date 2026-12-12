@@ -216,3 +216,33 @@ def test_updater(monkeypatch, tmp_path):
     assert (root / "app.py").read_text() == "print('new')"
     assert (root / ".venv" / "keep.txt").read_text() == "venv"
     assert "x" in (root / "nexus_secrets.json").read_text()
+
+
+def test_pro_chart_and_theme():
+    from trade_agent.pro_chart import chart_data, pro_chart_html
+    from trade_agent.setups import build_setup
+    from trade_agent.theme import CSS, header_html, ticker_tape_html
+
+    a = analyze_df(make_df(0.003, seed=4), resolve("BTC"))
+    d = chart_data(a, build_setup(a, 1000, 1))
+    assert d["candles"] and len(d["levels"]) >= 2
+    assert all("time" in c for c in d["candles"])
+    html = pro_chart_html(a)
+    assert "lightweight-charts" in html and "createChart" in html
+    assert "#F0B90B" in CSS and "NEXUS" in header_html("2.1.0") and "ticker-tape" in ticker_tape_html()
+
+
+def test_backtest_metrics():
+    from trade_agent.backtest import Report, Trade
+
+    r = Report("X", 60, [Trade(None, 70, 1, 0.9, 1.2, v) for v in [2, -1, -1, 3, -1]])
+    assert r.equity == [2, 1, 0, 3, 2]
+    assert r.max_drawdown_r == 2
+    assert round(r.profit_factor, 2) == round(5 / 3, 2)
+    assert r.max_losing_streak == 2 and r.best_r == 3 and r.worst_r == -1
+
+
+def test_assistant_named_li():
+    from trade_agent.jarvis import CLAUDE_SYSTEM, HELP_TEXT
+
+    assert "Li" in HELP_TEXT and "Li" in CLAUDE_SYSTEM

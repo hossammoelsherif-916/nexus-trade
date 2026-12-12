@@ -58,13 +58,59 @@ class Report:
     def avg_r(self) -> float:
         return self.total_r / self.count if self.count else 0.0
 
+    # مقاييس احترافية زي اللي في منصات الباك تست الكبيرة (freqtrade و jesse)
+    @property
+    def equity(self) -> list[float]:
+        """رصيدك بالـ R بعد كل صفقة."""
+        out, total = [], 0.0
+        for t in self.trades:
+            total += t.result_r
+            out.append(round(total, 2))
+        return out
+
+    @property
+    def max_drawdown_r(self) -> float:
+        """أكبر نزول من قمة الرصيد (بالـ R). كل ما يقل كل ما الاستراتيجية أريح نفسيًا."""
+        peak, dd = 0.0, 0.0
+        for e in self.equity:
+            peak = max(peak, e)
+            dd = max(dd, peak - e)
+        return dd
+
+    @property
+    def profit_factor(self) -> float:
+        """مجموع المكاسب ÷ مجموع الخسائر. أكبر من 1 يعني مربحة، وأكبر من 1.5 كويسة."""
+        gains = sum(t.result_r for t in self.trades if t.result_r > 0)
+        losses = -sum(t.result_r for t in self.trades if t.result_r < 0)
+        if not losses:
+            return float("inf") if gains else 0.0
+        return gains / losses
+
+    @property
+    def best_r(self) -> float:
+        return max((t.result_r for t in self.trades), default=0.0)
+
+    @property
+    def worst_r(self) -> float:
+        return min((t.result_r for t in self.trades), default=0.0)
+
+    @property
+    def max_losing_streak(self) -> int:
+        """أطول سلسلة خسارات ورا بعض (عشان تبقى مستعد نفسيًا)."""
+        best = cur = 0
+        for t in self.trades:
+            cur = cur + 1 if not t.win else 0
+            best = max(best, cur)
+        return best
+
     def summary_ar(self) -> str:
         if not self.count:
             return f"{self.symbol}: مفيش صفقات عدّت الفلاتر في الفترة دي."
         verdict = "مربحة تاريخيًا" if self.avg_r > 0 else "مش مربحة تاريخيًا، خلي بالك"
         return (
             f"{self.symbol}: {self.count} صفقة · نسبة النجاح {self.win_rate:.0f}% · "
-            f"متوسط الصفقة {self.avg_r:+.2f}R · المجموع {self.total_r:+.1f}R ({verdict})"
+            f"متوسط الصفقة {self.avg_r:+.2f}R · المجموع {self.total_r:+.1f}R · "
+            f"أكبر نزول {self.max_drawdown_r:.1f}R ({verdict})"
         )
 
 
