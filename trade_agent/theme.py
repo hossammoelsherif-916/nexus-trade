@@ -6,7 +6,8 @@ CSS = """
 <style>
 :root{--bg:#0B0E11;--panel:#181A20;--panel2:#1E2329;--line:#2B3139;--txt:#EAECEF;--muted:#848E9C;
       --gold:#F0B90B;--up:#0ECB81;--down:#F6465D;}
-body, .stApp, .stMarkdown, p, li, label, h1, h2, h3, h4, h5 {direction: rtl; text-align: right;}
+/* RTL للمحتوى بس، مش للصفحة كلها: كده القائمة الجانبية لما تتقفل بتختفي صح ومبتغطيش على حاجة */
+[data-testid="stMain"], [data-testid="stSidebarContent"], .stMarkdown, p, li, label, h1, h2, h3, h4, h5 {direction: rtl; text-align: right;}
 .stApp{background:var(--bg);}
 header[data-testid="stHeader"]{background:transparent;}
 .block-container{padding-top:1.2rem;max-width:1600px;}
@@ -29,6 +30,7 @@ h1,h2,h3,h4,h5{color:var(--txt);font-weight:700;}
 [data-testid="stMetricLabel"]{color:var(--muted)!important;}
 [data-testid="stMetricValue"]{font-weight:700;direction:ltr;text-align:right;font-size:1.35rem;white-space:nowrap;}
 [data-testid="stDataFrame"],[data-testid="stDataFrame"] *{direction:ltr;}
+[data-testid="stSlider"]{direction:ltr;}
 [data-testid="stVerticalBlockBorderWrapper"]{border-color:var(--line)!important;border-radius:10px!important;background:var(--panel);}
 [data-testid="stExpander"]{border-color:var(--line)!important;border-radius:10px;background:var(--panel);}
 /* الأزرار: الأساسي أصفر بخط غامق زي Binance */

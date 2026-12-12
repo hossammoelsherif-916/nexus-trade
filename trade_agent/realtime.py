@@ -238,7 +238,7 @@ html,body{margin:0;padding:0;background:#0B0E11;font-family:'Segoe UI',Tahoma,sa
 #w:hover #s{animation-play-state:paused}
 @keyframes m{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 .t{flex:0 0 auto;background:#181A20;border:1px solid #2B3139;border-radius:8px;padding:5px 12px;color:#EAECEF;font-size:13px;white-space:nowrap}
-.t b{margin-right:8px;color:#EAECEF} .t span{font-weight:700;margin-right:6px;transition:color .3s}
+.t b{margin-right:8px;color:#EAECEF;unicode-bidi:isolate} .t span{font-weight:700;margin-right:6px;transition:color .3s;unicode-bidi:isolate;direction:ltr;display:inline-block}
 .up{color:__UP__} .down{color:__DOWN__} .f{color:#848E9C}
 </style></head><body><div id="w"><div id="s"></div></div><script>
 (function(){
