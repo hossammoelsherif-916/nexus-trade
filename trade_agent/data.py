@@ -1,0 +1,54 @@
+"""جلب بيانات الشموع (Open/High/Low/Close/Volume)."""
+
+import pandas as pd
+
+from .assets import Asset
+
+# الفريمات المتاحة. للمبتدئ: اليومي (1d) هو الأنسب والأهدى.
+TIMEFRAMES = {"1h": "ساعة", "4h": "4 ساعات", "1d": "يومي", "1w": "أسبوعي"}
+
+_YF_INTERVAL = {"1h": ("60m", "60d"), "4h": ("60m", "180d"), "1d": ("1d", "2y"), "1w": ("1wk", "10y")}
+
+
+def _from_yahoo(asset: Asset, timeframe: str) -> pd.DataFrame:
+    import yfinance as yf
+
+    interval, period = _YF_INTERVAL[timeframe]
+    df = yf.Ticker(asset.source_symbol).history(period=period, interval=interval, auto_adjust=False)
+    if df.empty:
+        raise RuntimeError(f"مفيش بيانات لـ {asset.name_ar} دلوقتي")
+    df = df.rename(columns=str.lower)[["open", "high", "low", "close", "volume"]]
+    if timeframe == "4h":
+        df = df.resample("4h").agg(
+            {"open": "first", "high": "max", "low": "min", "close": "last", "volume": "sum"}
+        ).dropna()
+    return df
+
+
+def _from_binance(asset: Asset, timeframe: str, limit: int = 400) -> pd.DataFrame:
+    import ccxt
+
+    ex = ccxt.binance({"enableRateLimit": True})
+    rows = ex.fetch_ohlcv(asset.source_symbol, timeframe=timeframe, limit=limit)
+    if not rows:
+        raise RuntimeError(f"مفيش بيانات لـ {asset.key} على Binance")
+    df = pd.DataFrame(rows, columns=["time", "open", "high", "low", "close", "volume"])
+    df["time"] = pd.to_datetime(df["time"], unit="ms", utc=True)
+    return df.set_index("time")
+
+
+def _crypto_fallback(asset: Asset, timeframe: str) -> pd.DataFrame:
+    """لو Binance مش متاحة في بلدك، نجرب Yahoo (مثلاً BTC-USD)."""
+    alt = Asset(asset.key, asset.name_ar, "crypto", f"{asset.key}-USD")
+    return _from_yahoo(alt, timeframe)
+
+
+def get_candles(asset: Asset, timeframe: str = "1d") -> pd.DataFrame:
+    if timeframe not in TIMEFRAMES:
+        raise ValueError(f"الفريم لازم يكون واحد من: {', '.join(TIMEFRAMES)}")
+    if asset.kind == "commodity":
+        return _from_yahoo(asset, timeframe)
+    try:
+        return _from_binance(asset, timeframe)
+    except Exception:
+        return _crypto_fallback(asset, timeframe)
