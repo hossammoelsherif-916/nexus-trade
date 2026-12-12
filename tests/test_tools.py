@@ -137,3 +137,33 @@ def test_jarvis_respond_offline(monkeypatch):
     assert r.analysis is not None and "الذهب" in r.text
     r = jarvis.respond("ازيك يا جارفيس عامل ايه في الدنيا")
     assert r.text
+
+
+def test_alerts_detect_spike_and_volume(tmp_path, monkeypatch):
+    from trade_agent import alerts
+    df = make_df(0.0, n=120, seed=9)
+    df.iloc[-2, df.columns.get_loc("close")] = df["open"].iloc[-2] * 1.08
+    df.iloc[-2, df.columns.get_loc("high")] = df["close"].iloc[-2] * 1.001
+    df.iloc[-2, df.columns.get_loc("volume")] = 50.0
+    found = alerts.detect(df, "BTC", "BTC", dict(alerts.DEFAULT_CONFIG))
+    kinds = {a.key.split("|")[1] for a in found}
+    assert "spike" in kinds and "volume" in kinds
+
+
+def test_alerts_dedup(tmp_path, monkeypatch):
+    from trade_agent import alerts
+    monkeypatch.setattr(alerts, "STATE_PATH", tmp_path / "s.json")
+    df = make_df(0.0, n=120, seed=9)
+    df.iloc[-2, df.columns.get_loc("volume")] = 50.0
+    monkeypatch.setattr(alerts, "get_candles", lambda a, tf: df)
+    cfg = dict(alerts.DEFAULT_CONFIG, symbols=["BTC"], setup_alerts=False)
+    first, _ = alerts.check_once(cfg, send=False)
+    second, _ = alerts.check_once(cfg, send=False)
+    assert first and not second
+
+
+def test_live_chart_symbols():
+    from trade_agent.live_chart import tv_symbol, widget_html
+    assert tv_symbol("GOLD") == "OANDA:XAUUSD"
+    assert tv_symbol("sol") == "BINANCE:SOLUSDT"
+    assert "BINANCE:BTCUSDT" in widget_html("BTC", "1m")

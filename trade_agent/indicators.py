@@ -44,6 +44,12 @@ def support_resistance(df: pd.DataFrame, lookback: int = 60) -> tuple[float, flo
     return support, resistance
 
 
+def macd(close: pd.Series, fast: int = 12, slow: int = 26, signal: int = 9) -> tuple[pd.Series, pd.Series]:
+    """MACD: الفرق بين متوسطين سريع وبطيء. لو الخط فوق خط الإشارة = زخم صاعد."""
+    line = ema(close, fast) - ema(close, slow)
+    return line, ema(line, signal)
+
+
 def add_all(df: pd.DataFrame) -> pd.DataFrame:
     out = df.copy()
     out["ema20"] = ema(out["close"], 20)
@@ -51,4 +57,5 @@ def add_all(df: pd.DataFrame) -> pd.DataFrame:
     out["ema200"] = ema(out["close"], 200)
     out["rsi"] = rsi(out["close"])
     out["atr"] = atr(out)
+    out["macd"], out["macd_signal"] = macd(out["close"])
     return out

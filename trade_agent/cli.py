@@ -35,7 +35,21 @@ def main(argv: list[str] | None = None) -> int:
     b = sub.add_parser("backtest", help="اختبار تاريخي: نسبة النجاح الحقيقية")
     b.add_argument("symbols", nargs="+")
     b.add_argument("--min-confidence", type=int, default=65)
+    al = sub.add_parser("alerts", help="تنبيهات الحركات الشاذة")
+    al.add_argument("--once", action="store_true", help="افحص مرة واحدة بس")
     args = p.parse_args(argv)
+
+    if args.cmd == "alerts":
+        from .alerts import check_once, run_forever
+        if args.once:
+            new, errors = check_once()
+            for x in new:
+                print(x.text)
+            for e in errors:
+                print("تعذّر:", e)
+            return 0
+        run_forever()
+        return 0
 
     print(DISCLAIMER, "\n")
     if args.cmd == "analyze":

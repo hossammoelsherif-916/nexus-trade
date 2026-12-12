@@ -4,3 +4,5 @@ __pycache__/
 venv/
 .pytest_cache/
 .env
+alerts_config.json
+.alerts_state.json

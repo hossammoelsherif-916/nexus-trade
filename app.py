@@ -3,12 +3,15 @@
 from datetime import datetime
 
 import streamlit as st
+import streamlit.components.v1 as components
 
+from trade_agent import alerts as alerts_mod
 from trade_agent.analyzer import analyze
 from trade_agent.backtest import backtest
 from trade_agent.confidence import label as conf_label
 from trade_agent.assets import COMMODITIES, POPULAR_CRYPTO, default_watchlist
 from trade_agent.charts import price_chart
+from trade_agent.live_chart import widget_html
 from trade_agent.data import TIMEFRAMES, clear_cache
 from trade_agent.ideas import AVOID, BUY, WAIT, suggest
 from trade_agent.jarvis import HELP_TEXT, ollama_models, respond
@@ -45,7 +48,7 @@ with st.expander("⚠️ تنبيه مهم قبل ما تبدأ"):
 
 with st.sidebar:
     st.header("⚙️ الإعدادات")
-    tf = st.selectbox("الفريم الزمني", list(TIMEFRAMES), index=2, format_func=lambda k: TIMEFRAMES[k])
+    tf = st.selectbox("الفريم الزمني", list(TIMEFRAMES), index=list(TIMEFRAMES).index("1d"), format_func=lambda k: TIMEFRAMES[k])
     st.caption("نصيحة: ابدأ بالفريم اليومي، أهدى وأوضح.")
     capital = st.number_input("رأس المال ($)", min_value=10.0, value=1000.0, step=100.0)
     risk = st.slider("أقصى خسارة في الصفقة (% من رأس المال)", 0.5, 3.0, 1.0, 0.5)
@@ -68,8 +71,8 @@ with st.sidebar:
 
 watch = default_watchlist() + [s.strip().upper() for s in extra.split(",") if s.strip()]
 
-tab0, tab1, tab2, tab3, tab5, tab4 = st.tabs(
-    ["🤖 جارفيس", "🔍 1. حلل أصل", "💡 2. اقتراحات", "🎯 3. الصفقات", "📊 4. اختبار تاريخي", "📚 ازاي أستخدمها"]
+tab0, tab_live, tab_alerts, tab1, tab2, tab3, tab5, tab4 = st.tabs(
+    ["🤖 جارفيس", "📺 شارت لايف", "🔔 التنبيهات", "🔍 1. حلل أصل", "💡 2. اقتراحات", "🎯 3. الصفقات", "📊 4. اختبار تاريخي", "📚 ازاي أستخدمها"]
 )
 
 with tab0:
@@ -98,6 +101,75 @@ with tab0:
     if len(st.session_state.chat) > 1 and st.button("🧹 امسح المحادثة"):
         del st.session_state["chat"]
         st.rerun()
+
+with tab_live:
+    c1, c2 = st.columns([2, 1])
+    live_sym = c1.selectbox("الأصل", ALL_SYMBOLS, format_func=label, key="live_sym")
+    live_tf = c2.selectbox("الفريم", list(TIMEFRAMES), index=list(TIMEFRAMES).index("1h"),
+                           format_func=lambda k: TIMEFRAMES[k], key="live_tf")
+    st.caption("أسعار لحظية من TradingView. تقدر تغيّر الفريم والأدوات من جوه الشارت نفسه.")
+    components.html(widget_html(live_sym, live_tf, height=620), height=640)
+
+with tab_alerts:
+    st.subheader("🔔 تنبيهات الحركات الشاذة")
+    cfg = alerts_mod.load_config()
+    st.markdown(
+        "جارفيس بيراقب السوق ويبعتلك لو حصل: **طلوع أو نزول مفاجئ**، **حجم تداول غير طبيعي**، "
+        "**RSI دخل تشبع**، **كسر دعم أو اختراق مقاومة**، أو **صفقة جديدة بثقة عالية**."
+    )
+    with st.form("alerts_form"):
+        syms = st.multiselect("الأصول اللي يراقبها", ALL_SYMBOLS, default=[x for x in cfg["symbols"] if x in ALL_SYMBOLS],
+                              format_func=label)
+        a1, a2 = st.columns(2)
+        atf = a1.selectbox("فريم المراقبة", ["1m", "5m", "15m", "30m", "1h"], index=["1m", "5m", "15m", "30m", "1h"].index(cfg["timeframe"]) if cfg["timeframe"] in ["1m", "5m", "15m", "30m", "1h"] else 1,
+                           format_func=lambda k: TIMEFRAMES[k])
+        sens = a2.select_slider("الحساسية", ["عالية", "متوسطة", "قليلة"], value="متوسطة",
+                                help="عالية = تنبيهات أكتر. قليلة = الحاجات الكبيرة بس.")
+        st.markdown("**تليجرام** (اختياري)")
+        t1, t2 = st.columns(2)
+        token = t1.text_input("Bot Token", value=cfg.get("telegram_token", ""), type="password")
+        chat = t2.text_input("Chat ID", value=cfg.get("telegram_chat_id", ""),
+                             help="سيبه فاضي ودوس 'هات الـ Chat ID' بعد ما تبعت أي رسالة للبوت.")
+        ntfy = st.text_input("أو اسم قناة ntfy (اختياري)", value=cfg.get("ntfy_topic", ""))
+        saved = st.form_submit_button("💾 احفظ الإعدادات", type="primary")
+    if saved:
+        mult = {"عالية": 2.0, "متوسطة": 3.0, "قليلة": 4.0}[sens]
+        cfg.update({"symbols": syms, "timeframe": atf, "spike_atr": mult, "volume_mult": mult,
+                    "telegram_token": token.strip(), "telegram_chat_id": chat.strip(), "ntfy_topic": ntfy.strip()})
+        alerts_mod.save_config(cfg)
+        st.success("اتحفظ ✅")
+    b1, b2, b3 = st.columns(3)
+    if b1.button("🆔 هات الـ Chat ID", disabled=not cfg.get("telegram_token")):
+        try:
+            cid = alerts_mod.telegram_chat_id(cfg["telegram_token"])
+        except Exception as e:  # noqa: BLE001
+            st.error(f"مقدرتش أوصل للبوت: {e}")
+        else:
+            if cid:
+                cfg["telegram_chat_id"] = cid
+                alerts_mod.save_config(cfg)
+                st.success(f"لقيته واتحفظ: {cid}")
+            else:
+                st.warning("ابعت أي رسالة للبوت بتاعك على تليجرام الأول، وبعدين دوس تاني.")
+    if b2.button("📨 ابعت تنبيه تجربة"):
+        try:
+            sent = alerts_mod.notify(cfg, "ده تنبيه تجربة. لو وصلك يبقى كله تمام 👌")
+        except Exception as e:  # noqa: BLE001
+            st.error(f"الإرسال فشل: {e}")
+        else:
+            st.success("اتبعت على: " + "، ".join(sent)) if sent else st.warning("مفيش قناة متظبطة لسه.")
+    if b3.button("🔍 افحص السوق دلوقتي"):
+        with st.spinner("بفحص..."):
+            new, errs = alerts_mod.check_once(cfg)
+        if new:
+            for al in new:
+                st.toast(al.text)
+                st.info(al.text)
+        else:
+            st.success("مفيش حاجة شاذة جديدة دلوقتي.")
+        for e in errs:
+            st.caption(f"تعذّر {e}")
+    st.info("عشان التنبيهات توصلك وإنت مش فاتح التطبيق: شغّل **run_alerts.bat** وسيبه شغال.")
 
 with tab1:
     st.subheader("حلل أصل واحد")
