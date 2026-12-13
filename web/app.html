@@ -117,7 +117,8 @@ function visible(){
   const ql=q.trim().toUpperCase();
   let L=Object.entries(M).filter(([k,m])=> ql ? (m.base.startsWith(ql)||k.replace('/','').includes(ql)||m.name.includes(q.trim()))
     : grp==='fav'?fav.includes(k) : grp==='com'?m.com : grp==='all'?true : m.quote===grp||(grp==='USDT'&&m.com));
-  L.sort((a,b)=> (b[1].com-a[1].com) || (b[1].qv-a[1].qv));
+  const QR=['USDT','FDUSD','USDC','BTC','ETH','BNB','EUR','TRY'], qr=m=>m.com?-1:QR.indexOf(m.quote);
+  L.sort((a,b)=> (qr(a[1])-qr(b[1])) || (b[1].qv-a[1].qv));
   return L.slice(0,ql?150:400);
 }
 function rowHtml(k,m){ return '<span class="n"><span class="st'+(fav.includes(k)?' on':'')+'" data-f="'+k+'">★</span>'+m.name+(m.quote&&m.quote!=='USDT'?'<small class="muted">/'+m.quote+'</small>':'')+
