@@ -18,14 +18,19 @@ HOSTS = {
     "spot": {
         "rest": ["https://api.binance.com/api/v3", "https://data-api.binance.vision/api/v3"],
         "ws": ["wss://stream.binance.com:9443/stream", "wss://data-stream.binance.vision/stream"],
+        "book": ["wss://stream.binance.com:9443/stream", "wss://data-stream.binance.vision/stream"],
     },
     "futures": {
         "rest": ["https://fapi.binance.com/fapi/v1"],
         "ws": ["wss://fstream.binance.com/market/stream", "wss://fstream.binance.com/stream"],
+        # دفتر الأوامر في العقود اتنقل لمسار /public
+        "book": ["wss://fstream.binance.com/public/stream", "wss://fstream.binance.com/stream"],
     },
 }
 
 INTERVALS = ["1m", "5m", "15m", "30m", "1h", "4h", "1d", "1w"]
+BEGINNER_INTERVALS = ["15m", "1h", "4h", "1d"]
+MODES = ("beginner", "pro")
 TF_AR = {"1m": "1د", "5m": "5د", "15m": "15د", "30m": "30د", "1h": "1س", "4h": "4س", "1d": "يوم", "1w": "أسبوع"}
 
 
@@ -38,11 +43,17 @@ def feed_for(symbol: str) -> tuple[str, str, str]:
     return "spot", f"{a.key}USDT", f"{a.key}/USDT"
 
 
-def realtime_html(symbol: str, timeframe: str = "1h", levels: list[dict] | None = None, height: int = 680) -> str:
+def realtime_html(symbol: str, timeframe: str = "1h", levels: list[dict] | None = None, height: int = 680,
+                  mode: str = "pro") -> str:
+    """mode: "pro" = زي Binance (EMA 7/25/99 + MACD + دفتر الأوامر + آخر الصفقات)،
+    "beginner" = مبسّط: متوسط واحد وشرح بالعربي للاتجاه تحت الشارت."""
     market, sym, title = feed_for(symbol)
+    mode = mode if mode in MODES else "pro"
+    intervals = INTERVALS if mode == "pro" else BEGINNER_INTERVALS
+    tf = timeframe if timeframe in intervals else ("1h" if "1h" in intervals else intervals[0])
     cfg = {
-        "symbol": sym, "title": title, "market": market, "tf": timeframe if timeframe in INTERVALS else "1h",
-        "hosts": HOSTS[market], "levels": levels or [], "intervals": INTERVALS, "tfAr": TF_AR,
+        "symbol": sym, "title": title, "market": market, "tf": tf, "mode": mode,
+        "hosts": HOSTS[market], "levels": levels or [], "intervals": intervals, "tfAr": TF_AR,
         "note": "عقود Binance الدائمة كمصدر سعر لحظي (ممكن تفرق سنتات عن منصتك)" if market == "futures" else "Binance Spot",
     }
     return (_TEMPLATE
@@ -51,9 +62,9 @@ def realtime_html(symbol: str, timeframe: str = "1h", levels: list[dict] | None 
             .replace("__MH__", str(max(110, height // 5))).replace("__H__", str(height)))
 
 
-def frame_height(height: int = 680) -> int:
-    """الارتفاع الكلي للـ iframe: الشارت + لوحة MACD + الشريط اللي فوق."""
-    return height + max(110, height // 5) + 115
+def frame_height(height: int = 680, mode: str = "pro") -> int:
+    """الارتفاع الكلي للـ iframe: الشارت + لوحة MACD (محترف) أو سطر الشرح (مبتدئ) + الشريط اللي فوق."""
+    return height + (max(110, height // 5) if mode != "beginner" else 92) + 115
 
 
 def levels_from(a, setup=None) -> list[dict]:
@@ -74,6 +85,20 @@ def levels_from(a, setup=None) -> list[dict]:
 _TEMPLATE = r"""<!DOCTYPE html><html><head><meta charset="utf-8">
 <style>
 html,body{margin:0;padding:0;background:#0B0E11;color:#EAECEF;font-family:'Segoe UI',Tahoma,sans-serif}
+#wrap{display:flex;gap:8px;direction:ltr} #main{flex:1;min-width:0}
+#side{width:258px;flex:0 0 258px;background:#0B0E11;border:1px solid #2B3139;border-radius:10px;font-size:12px;display:flex;flex-direction:column;overflow:hidden;font-variant-numeric:tabular-nums}
+#side h4{margin:0;padding:7px 10px;font-size:12px;color:#EAECEF;background:#181A20;border-bottom:1px solid #2B3139;display:flex;justify-content:space-between}
+#side h4 small{color:#848E9C;font-weight:400}
+.row{position:relative;display:flex;justify-content:space-between;padding:1px 10px;line-height:17px}
+.row i{position:absolute;top:0;bottom:0;right:0;opacity:.16} .row span{position:relative}
+.row .q{color:#B7BDC6}
+#mid{padding:6px 10px;font-size:16px;font-weight:800;border-top:1px solid #1E2329;border-bottom:1px solid #1E2329}
+#trades{flex:1;overflow:hidden}
+.beginner #side,.beginner #m{display:none}
+@media (max-width:820px){#side{display:none}}
+#hint{display:none;padding:10px 14px;background:#181A20;border:1px solid #2B3139;border-top:none;border-radius:0 0 10px 10px;direction:rtl;font-size:14px;line-height:1.7;height:70px;overflow:hidden}
+.beginner #hint{display:block} .beginner #c{border-radius:0}
+#hint b{font-size:15px}
 #bar{display:flex;flex-wrap:wrap;align-items:center;gap:18px;padding:8px 12px;background:#181A20;border:1px solid #2B3139;border-radius:10px 10px 0 0;direction:ltr}
 #name{font-weight:800;font-size:16px}
 #price{font-size:22px;font-weight:800;min-width:110px;transition:color .2s}
@@ -98,6 +123,7 @@ html,body{margin:0;padding:0;background:#0B0E11;color:#EAECEF;font-family:'Segoe
 #msg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#848E9C;z-index:5;text-align:center;direction:rtl;padding:20px}
 .up{color:__UP__} .down{color:__DOWN__}
 </style></head><body>
+<div id="wrap"><div id="main">
 <div id="bar"><span id="name"></span><span id="price">…</span>
 <span class="st">تغيّر 24س<b id="chg">-</b></span><span class="st">أعلى 24س<b id="hi">-</b></span>
 <span class="st">أقل 24س<b id="lo">-</b></span><span class="st">حجم 24س<b id="vol">-</b></span>
@@ -105,6 +131,11 @@ html,body{margin:0;padding:0;background:#0B0E11;color:#EAECEF;font-family:'Segoe
 <div id="tfs"></div>
 <div id="c"><div id="lg"></div><div id="cd"></div><div id="msg"></div></div>
 <div id="m"><div id="ml"></div></div>
+<div id="hint">…</div>
+</div>
+<div id="side"><h4>دفتر الأوامر <small>لحظي</small></h4><div id="asks"></div><div id="mid">…</div><div id="bids"></div>
+<h4>آخر الصفقات <small>السعر · الكمية</small></h4><div id="trades"></div></div>
+</div>
 <script src="__LIB__"></script>
 <script>
 (function(){
@@ -113,6 +144,8 @@ const $ = id => document.getElementById(id);
 const msg = t => { const m=$('msg'); m.textContent=t; m.style.display=t?'flex':'none'; };
 if (!window.LightweightCharts) { msg('الشارت محتاج إنترنت عشان يتحمّل.'); return; }
 $('name').textContent = C.title;
+const PRO = C.mode !== 'beginner';
+if (!PRO) document.body.className = 'beginner';
 const OFF = -new Date().getTimezoneOffset()*60;  // نعرض الوقت بتوقيت جهازك
 const el = $('c');
 const chart = LightweightCharts.createChart(el, {
@@ -125,7 +158,8 @@ const chart = LightweightCharts.createChart(el, {
 const cs = chart.addCandlestickSeries({upColor:'__UP__',downColor:'__DOWN__',borderVisible:false,wickUpColor:'__UP__',wickDownColor:'__DOWN__'});
 const vs = chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:''});
 vs.priceScale().applyOptions({scaleMargins:{top:0.82,bottom:0}});
-const EMA = {7:'#F0B90B',25:'#E040FB',99:'#A855F7'};  // زي Binance: EMA 7/25/99
+const EMA = PRO ? {7:'#F0B90B',25:'#E040FB',99:'#A855F7'}  // زي Binance: EMA 7/25/99
+                : {25:'#F0B90B', 99:'#A855F7'};               // المبتدئ: متوسط سريع ومتوسط طويل بس
 const es = {}; for (const n in EMA) es[n] = chart.addLineSeries({color:EMA[n],lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
 for (const l of C.levels) cs.createPriceLine({price:l.price,color:l.color,lineWidth:1,lineStyle:l.style,axisLabelVisible:true,title:l.title});
 // لوحة MACD تحت الشارت (زي Binance) ومتزامنة معاه
@@ -173,8 +207,23 @@ function macdLast(){
 }
 function legend(){
   const i=bars.length-1; if(i<0) return;
+  if (!PRO){ hint(i); return; }
   $('lg').innerHTML = Object.keys(EMA).map(n=>'<span style="color:'+EMA[n]+'">EMA('+n+'): '+fmt(ema[n][i].value)+'</span>').join('');
   const m=macd[i]; if(m) $('ml').innerHTML='<span style="color:#F0B90B">DIF: '+m.d.toFixed(4)+'</span> &nbsp;<span style="color:#E040FB">DEA: '+m.s.toFixed(4)+'</span> &nbsp;<span class="'+(m.d-m.s>=0?'up':'down')+'">MACD: '+(m.d-m.s).toFixed(4)+'</span>';
+}
+// شرح بسيط للمبتدئ بيتحدث مع كل حركة
+let hintAt=0;
+function hint(i){
+  const e25=ema[25][i].value, e99=ema[99][i].value, p=bars[i].close, prev=ema[25][Math.max(0,i-5)].value;
+  $('lg').innerHTML='<span style="color:#F0B90B">— المتوسط السريع: '+fmt(e25)+'</span><span style="color:#A855F7">— المتوسط الطويل: '+fmt(e99)+'</span>';
+  const now=Date.now(); if(now-hintAt<1000) return; hintAt=now;
+  let t, c;
+  if (p>e25 && e25>e99 && e25>=prev){ t='🟢 <b>الاتجاه طالع</b>: السعر فوق المتوسطين، والمتوسط السريع بيطلع.'; c='__UP__'; }
+  else if (p<e25 && e25<e99 && e25<=prev){ t='🔴 <b>الاتجاه نازل</b>: السعر تحت المتوسطين. الأفضل تستنى ومتشتريش دلوقتي.'; c='__DOWN__'; }
+  else { t='🟡 <b>السوق محتار</b>: مفيش اتجاه واضح. استنى لحد ما السعر يثبت فوق الخط الأصفر.'; c='#F0B90B'; }
+  const tfA=C.tfAr[tf]||tf;
+  $('hint').style.borderRight='4px solid '+c;
+  $('hint').innerHTML=t+'<br><span style="color:#848E9C;font-size:12px">كل شمعة = '+tfA+'. الخضرا: السعر قفل أعلى من ما فتح، والحمرا: قفل أقل. الخطوط الملونة = الدخول والوقف والأهداف لو فيه صفقة.</span>';
 }
 function emaLast(){
   for (const n in EMA){ const k=2/(+n+1), a=ema[n], i=bars.length-1, prev = i>0 ? a[i-1].value : bars[i].close;
@@ -183,6 +232,7 @@ function emaLast(){
 }
 function setPrice(p){
   const el=$('price'); el.textContent=fmt(p);
+  const mid=$('mid'); mid.textContent=fmt(p); if(lastPrice!==null&&p!==lastPrice) mid.className=p>lastPrice?'up':'down';
   if (lastPrice!==null && p!==lastPrice){ const up=p>lastPrice; el.className=''; void el.offsetWidth; el.className=(up?'up fu':'down fd'); }
   lastPrice=p; document.title = fmt(p)+' '+C.title;
 }
@@ -206,7 +256,7 @@ async function load(){
     cs.setData(bars); vs.setData(bars.map(vol)); emaAll(); moved=false; view();
     setPrice(bars[bars.length-1].close);
     try { const t = await getJSON(`/ticker/24hr?symbol=${C.symbol}`); ticker({P:t.priceChangePercent,h:t.highPrice,l:t.lowPrice,q:t.quoteVolume}); } catch(e){}
-    connect(my);
+    connect(my); connectBook(my); bookSnapshot();
   } catch(e){
     status('off','مفيش اتصال');
     msg('مش قادر أوصل لأسعار Binance دلوقتي ('+C.symbol+'). اتأكد من النت، وهجرب تاني لوحدي.');
@@ -249,6 +299,41 @@ setInterval(()=>{
   c.style.top=(y+11)+'px'; c.style.display='block';
 },1000);
 
+// ===== دفتر الأوامر وآخر الصفقات (وضع المحترف) =====
+let tradesL=[], bookWs=null, bookI=0;
+function addTrade(p,q,T,sell){
+  if(!PRO) return;
+  tradesL.unshift({p,q,T,sell}); if(tradesL.length>22) tradesL.length=22; tradesDirty=true;
+}
+let tradesDirty=false;
+setInterval(()=>{ if(!tradesDirty) return; tradesDirty=false;
+  $('trades').innerHTML = tradesL.map(t=>{ const d=new Date(t.T);
+    return '<div class="row"><span class="'+(t.sell?'down':'up')+'">'+fmt(t.p)+'</span><span class="q">'+fmtQ(t.q)+'</span><span class="q">'+d.toTimeString().slice(0,8)+'</span></div>'; }).join('');
+},250);
+const fmtQ = x => x>=1000?fmtV(x):x>=1?x.toFixed(3):x.toPrecision(3);
+function book(bids, asks){
+  const a=asks.slice(0,10).map(x=>[+x[0],+x[1]]).reverse(), b=bids.slice(0,10).map(x=>[+x[0],+x[1]]);
+  const mx=Math.max(...a.map(x=>x[1]),...b.map(x=>x[1]),1e-12);
+  const row=(x,c)=>'<div class="row"><i style="width:'+(x[1]/mx*100).toFixed(1)+'%;background:'+c+'"></i><span style="color:'+c+'">'+fmt(x[0])+'</span><span class="q">'+fmtQ(x[1])+'</span></div>';
+  $('asks').innerHTML=a.map(x=>row(x,'__DOWN__')).join(''); $('bids').innerHTML=b.map(x=>row(x,'__UP__')).join('');
+}
+function connectBook(my){
+  if(!PRO) return;
+  if (bookWs){ bookWs.onclose=null; bookWs.close(); }
+  const hs=C.hosts.book, s=C.symbol.toLowerCase();
+  bookWs=new WebSocket(hs[bookI%hs.length]+'?streams='+s+'@depth20@100ms');
+  let ok=false; const t=setTimeout(()=>{ if(!ok && my===gen){ bookI++; connectBook(my); } },15000);
+  bookWs.onmessage=ev=>{ const d=(JSON.parse(ev.data).data)||{}; const bids=d.bids||d.b, asks=d.asks||d.a;
+    if(bids&&asks){ ok=true; clearTimeout(t); book(bids,asks); } };
+  bookWs.onclose=()=>{ clearTimeout(t); if(my===gen) setTimeout(()=>{ if(my===gen){ bookI++; connectBook(my); } },3000); };
+  bookWs.onerror=()=>{ try{bookWs.close();}catch(e){} };
+}
+async function bookSnapshot(){
+  if(!PRO) return;
+  try { const d=await getJSON(`/depth?symbol=${C.symbol}&limit=20`); book(d.bids,d.asks); } catch(e){}
+  try { const t=await getJSON(`/aggTrades?symbol=${C.symbol}&limit=22`); t.forEach(x=>addTrade(+x.p,+x.q,x.T,x.m)); } catch(e){}
+}
+
 function connect(my){
   if (ws) { ws.onclose=null; ws.close(); }
   const s = C.symbol.toLowerCase();
@@ -271,7 +356,7 @@ function connect(my){
       const last = bars[bars.length-1];
       if (last && b.time===last.time) bars[bars.length-1]=b; else if (!last || b.time>last.time) bars.push(b); else return;
       cs.update(b); vs.update(vol(b)); emaLast(); setPrice(b.close);
-    } else if (d.e==='aggTrade'){ trade(+d.p, +d.q, d.T); }
+    } else if (d.e==='aggTrade'){ trade(+d.p, +d.q, d.T); addTrade(+d.p, +d.q, d.T, d.m); }
     else if (d.e==='24hrTicker'){ ticker(d); }
   };
   ws.onclose = () => {
@@ -338,6 +423,73 @@ function open(market){
   let i=0;
   const go=()=>{ const ws=new WebSocket(C.hosts[market].ws[i%C.hosts[market].ws.length]+'?streams='+syms.map(s=>s.toLowerCase()+'@miniTicker').join('/'));
     ws.onmessage=ev=>{ const d=(JSON.parse(ev.data).data)||{}; if(d.e==='24hrMiniTicker') show(d.s,d.c,d.o); };
+    ws.onclose=()=>{ i++; setTimeout(go,3000); }; ws.onerror=()=>{ try{ws.close();}catch(e){} }; };
+  go();
+}
+open('spot'); open('futures');
+})();
+</script></body></html>"""
+
+
+def market_board_html(symbols: list[str], mode: str = "pro") -> str:
+    """لوحة أسعار السوق زي صفحة Markets في Binance: كل سعر بيتحرك لحظيًا بالـ WebSocket."""
+    items, seen = [], set()
+    for s in symbols:
+        try:
+            market, sym, _ = feed_for(s)
+        except Exception:
+            continue
+        if sym in seen:
+            continue
+        seen.add(sym)
+        items.append({"name": STRIP_AR.get(resolve(s).key, resolve(s).key), "market": market, "sym": sym})
+    cfg = {"items": items, "hosts": HOSTS, "pro": mode != "beginner"}
+    return _BOARD.replace("__CFG__", json.dumps(cfg, ensure_ascii=False)).replace("__UP__", UP).replace("__DOWN__", DOWN)
+
+
+def board_height(symbols: list[str]) -> int:
+    return 52 + 37 * len(dict.fromkeys(symbols))
+
+
+_BOARD = r"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;padding:0;background:#0B0E11;color:#EAECEF;font-family:'Segoe UI',Tahoma,sans-serif}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;direction:ltr}
+th{color:#848E9C;font-weight:500;font-size:12px;text-align:right;padding:8px 12px;border-bottom:1px solid #2B3139;background:#181A20}
+th:first-child,td:first-child{text-align:left}
+td{padding:8px 12px;border-bottom:1px solid #1E2329;text-align:right;white-space:nowrap}
+tr:hover td{background:#181A20}
+td.n b{font-weight:700} td.n small{color:#848E9C;margin-left:6px}
+td.p{font-weight:700;transition:background .4s}
+.up{color:__UP__} .down{color:__DOWN__} .f-up{background:#0ECB8126} .f-down{background:#F6465D26}
+.pill{display:inline-block;min-width:74px;text-align:center;padding:3px 8px;border-radius:5px;font-weight:700;color:#fff}
+.pill.up{background:__UP__} .pill.down{background:__DOWN__}
+.word{font-size:12px;color:#848E9C}
+</style></head><body><table><thead><tr id="h"></tr></thead><tbody id="b"></tbody></table><script>
+(function(){
+const C=__CFG__, $=id=>document.getElementById(id), rows={}, last={};
+const fmt = x => x>=1000 ? x.toLocaleString('en-US',{maximumFractionDigits:2}) : x>=1 ? x.toFixed(x>=100?2:4) : x.toPrecision(5);
+const fmtV = x => x>=1e9?(x/1e9).toFixed(2)+'B':x>=1e6?(x/1e6).toFixed(2)+'M':x>=1e3?(x/1e3).toFixed(1)+'K':x.toFixed(0);
+const cols = C.pro ? ['الأصل','آخر سعر','تغيّر 24س','أعلى 24س','أقل 24س','حجم 24س ($)'] : ['الأصل','السعر دلوقتي','النهارده','يعني إيه؟'];
+$('h').innerHTML = cols.map(c=>'<th>'+c+'</th>').join('');
+for (const it of C.items){ const tr=document.createElement('tr');
+  tr.innerHTML = '<td class="n"><b>'+it.name+'</b><small>'+it.sym+'</small></td><td class="p">…</td><td><span class="pill">-</span></td>'
+    + (C.pro ? '<td class="hi">-</td><td class="lo">-</td><td class="v">-</td>' : '<td class="word">-</td>');
+  $('b').appendChild(tr); rows[it.sym]=tr; }
+function show(d){
+  const tr=rows[d.s]; if(!tr) return; const c=+d.c, o=+d.o, ch=o?(c-o)/o*100:0, p=tr.querySelector('.p');
+  if (last[d.s]!==undefined && c!==last[d.s]){ const up=c>last[d.s]; p.className='p '+(up?'up f-up':'down f-down'); setTimeout(()=>p.classList.remove('f-up','f-down'),400); }
+  last[d.s]=c; p.textContent=fmt(c);
+  const pill=tr.querySelector('.pill'); pill.textContent=(ch>=0?'+':'')+ch.toFixed(2)+'%'; pill.className='pill '+(ch>=0?'up':'down');
+  if (C.pro){ tr.querySelector('.hi').textContent=fmt(+d.h); tr.querySelector('.lo').textContent=fmt(+d.l); tr.querySelector('.v').textContent=fmtV(+d.q); }
+  else { tr.querySelector('.word').textContent = ch>2?'طالع جامد النهارده':ch>0?'طالع شوية':ch>-2?'نازل شوية':'نازل جامد النهارده'; }
+}
+function open(market){
+  const syms=C.items.filter(i=>i.market===market).map(i=>i.sym); if(!syms.length) return;
+  for (const s of syms) fetch(C.hosts[market].rest[0]+'/ticker/24hr?symbol='+s).then(r=>r.json())
+    .then(t=>show({s,c:t.lastPrice,o:t.openPrice,h:t.highPrice,l:t.lowPrice,q:t.quoteVolume})).catch(()=>{});
+  let i=0;
+  const go=()=>{ const ws=new WebSocket(C.hosts[market].ws[i%C.hosts[market].ws.length]+'?streams='+syms.map(s=>s.toLowerCase()+'@miniTicker').join('/'));
+    ws.onmessage=ev=>{ const d=(JSON.parse(ev.data).data)||{}; if(d.e==='24hrMiniTicker') show(d); };
     ws.onclose=()=>{ i++; setTimeout(go,3000); }; ws.onerror=()=>{ try{ws.close();}catch(e){} }; };
   go();
 }
