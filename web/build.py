@@ -51,7 +51,7 @@ def chart_html(height: int = 560) -> str:
 
 def index_html() -> str:
     cfg = {"assets": assets(), "hosts": HOSTS, "tfAr": TF_AR}
-    logo = Path(__file__).with_name("logo.svg").read_text(encoding="utf-8").strip()
+    logo = (ROOT / "trade_agent" / "static" / "logo.svg").read_text(encoding="utf-8").strip()
     return (Path(__file__).with_name("app.html").read_text(encoding="utf-8")
             .replace("__ICON__", quote(logo)).replace("__LOGO__", logo)
             .replace("__CFG__", json.dumps(cfg, ensure_ascii=False)).replace("__UP__", UP).replace("__DOWN__", DOWN))

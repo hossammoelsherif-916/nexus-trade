@@ -1,9 +1,15 @@
 """شكل المنصة: ثيم داكن احترافي بألوان المنصات العالمية + شريط أسعار لحظي."""
 
+import base64
 import json
+from pathlib import Path
+
+LOGO_SVG = (Path(__file__).parent / "static" / "logo.svg").read_text(encoding="utf-8").strip()
+LOGO_URI = "data:image/svg+xml;base64," + base64.b64encode(LOGO_SVG.encode()).decode()
 
 CSS = """
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Montserrat:wght@500&display=swap');
 :root{--bg:#0B0E11;--panel:#181A20;--panel2:#1E2329;--line:#2B3139;--txt:#EAECEF;--muted:#848E9C;
       --gold:#F0B90B;--up:#0ECB81;--down:#F6465D;}
 /* RTL للمحتوى بس، مش للصفحة كلها: كده القائمة الجانبية لما تتقفل بتختفي صح ومبتغطيش على حاجة */
@@ -15,8 +21,12 @@ h1,h2,h3,h4,h5{color:var(--txt);font-weight:700;}
 /* الشريط العلوي */
 .nx-top{display:flex;align-items:center;justify-content:space-between;gap:12px;
   background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 18px;margin-bottom:8px;}
-.nx-brand{font-size:24px;font-weight:800;letter-spacing:.5px;color:var(--txt);direction:ltr;}
-.nx-brand span{color:var(--gold);}
+.nx-brand{display:flex;align-items:center;gap:10px;direction:ltr;}
+.nx-brand img{width:40px;height:42px;}
+.nx-brand .w{display:flex;flex-direction:column;line-height:1;}
+.nx-brand .w b{font-family:Cinzel,Georgia,serif;font-weight:600;font-size:22px;letter-spacing:5px;color:#F3EFE8;}
+.nx-brand .w i{font-family:Montserrat,sans-serif;font-style:normal;font-size:8.5px;letter-spacing:4.2px;color:#C8A96A;margin-top:4px;}
+.nx-brand .t{border-left:1px solid var(--line);padding-left:10px;font-family:Montserrat,sans-serif;font-size:12px;letter-spacing:3px;color:var(--muted);}
 .nx-pill{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 10px;margin-inline-start:6px;}
 .nx-pill.live{color:var(--up);border-color:#0ECB8155;}
 /* التبويبات زي قوائم المنصات */
@@ -55,7 +65,8 @@ TAPE_SYMBOLS = [
 
 def header_html(version: str) -> str:
     return (
-        '<div class="nx-top"><div class="nx-brand">NEXUS<span>_TRADE</span></div>'
+        '<div class="nx-top"><div class="nx-brand"><img src="' + LOGO_URI + '" alt="Nexus Innovations">'
+        '<span class="w"><b>NEXUS</b><i>INNOVATIONS</i></span><span class="t">TRADE</span></div>'
         f'<div><span class="nx-pill live">● السوق لايف</span><span class="nx-pill">Spot فقط</span>'
         f'<span class="nx-pill">v{version}</span></div></div>'
     )

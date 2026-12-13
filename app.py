@@ -1,6 +1,7 @@
 """الواجهة: افتحها بالأمر  streamlit run app.py"""
 
 from datetime import datetime
+from pathlib import Path
 
 import pandas as pd
 
@@ -23,7 +24,7 @@ from trade_agent.ideas import AVOID, BUY, WAIT, suggest
 from trade_agent.jarvis import HELP_TEXT, ollama_models, respond
 from trade_agent.setups import build_setup, find_setups
 
-st.set_page_config(page_title="NEXUS_TRADE", page_icon="🤖", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="NEXUS TRADE · Nexus Innovations", page_icon=str(Path(__file__).parent / "trade_agent" / "static" / "logo.svg"), layout="wide", initial_sidebar_state="collapsed")
 st.markdown(CSS, unsafe_allow_html=True)
 
 if cloud.password() and not st.session_state.get("nexus_ok"):
