@@ -161,6 +161,9 @@ vs.priceScale().applyOptions({scaleMargins:{top:0.82,bottom:0}});
 const EMA = PRO ? {7:'#F0B90B',25:'#E040FB',99:'#A855F7'}  // زي Binance: EMA 7/25/99
                 : {25:'#F0B90B', 99:'#A855F7'};               // المبتدئ: متوسط سريع ومتوسط طويل بس
 const es = {}; for (const n in EMA) es[n] = chart.addLineSeries({color:EMA[n],lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+// دقة الأسعار على حسب حجم السعر (عشان العملات الصغيرة زي PEPE متظهرش 0.00)
+function precise(p){ const d = p>=1000?2 : p>=1?4 : Math.min(12, Math.ceil(-Math.log10(p))+4), f={priceFormat:{type:'price',precision:d,minMove:Math.pow(10,-d)}};
+  cs.applyOptions(f); for (const n in es) es[n].applyOptions(f); }
 for (const l of C.levels) cs.createPriceLine({price:l.price,color:l.color,lineWidth:1,lineStyle:l.style,axisLabelVisible:true,title:l.title});
 // لوحة MACD تحت الشارت (زي Binance) ومتزامنة معاه
 const mel=$('m');
@@ -254,6 +257,7 @@ async function load(){
     if (my!==gen) return;
     bars = k.map(bar);
     cs.setData(bars); vs.setData(bars.map(vol)); emaAll(); moved=false; view();
+    precise(bars[bars.length-1].close);
     setPrice(bars[bars.length-1].close);
     try { const t = await getJSON(`/ticker/24hr?symbol=${C.symbol}`); ticker({P:t.priceChangePercent,h:t.highPrice,l:t.lowPrice,q:t.quoteVolume}); } catch(e){}
     connect(my); connectBook(my); bookSnapshot();
