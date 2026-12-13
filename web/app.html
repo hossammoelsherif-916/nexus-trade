@@ -3,14 +3,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0B0E11">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>NEXUS_TRADE</title>
+<title>NEXUS TRADE · Nexus Innovations</title>
+<link rel="icon" href="data:image/svg+xml,__ICON__">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Montserrat:wght@500&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0B0E11;--panel:#181A20;--line:#2B3139;--muted:#848E9C;--text:#EAECEF;--gold:#F0B90B;--up:__UP__;--down:__DOWN__}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--text);font-family:'Segoe UI',Tahoma,sans-serif}
 header{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
-.logo{font-weight:900;font-size:20px;letter-spacing:.5px;direction:ltr}
-.logo span{color:var(--gold)}
+.brand{display:flex;align-items:center;gap:10px;direction:ltr;text-decoration:none}
+.brand svg{width:40px;height:42px;flex:none}
+.brand .w{display:flex;flex-direction:column;line-height:1}
+.brand .w b{font-family:Cinzel,'Trajan Pro',Georgia,serif;font-weight:600;font-size:22px;letter-spacing:5px;color:#F3EFE8}
+.brand .w i{font-family:Montserrat,'Segoe UI',sans-serif;font-style:normal;font-size:8.5px;letter-spacing:4.2px;color:#C8A96A;margin-top:4px}
+.brand .t{border-left:1px solid var(--line);padding-left:10px;font-family:Montserrat,'Segoe UI',sans-serif;font-size:12px;letter-spacing:3px;color:var(--muted)}
 .sp{flex:1}
 .seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{background:none;border:0;color:var(--muted);padding:7px 12px;font-size:13px;cursor:pointer;font-family:inherit}
@@ -26,7 +32,18 @@ main{display:grid;grid-template-columns:250px 1fr 330px;gap:10px;padding:10px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .card h3{margin:0;padding:10px 12px;font-size:14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
 .card h3 small{color:var(--muted);font-weight:400;font-size:11px}
-#mk{max-height:760px;overflow:auto}
+#mkc{display:flex;flex-direction:column}
+.mkt{display:flex;gap:4px;padding:8px 10px 0;flex-wrap:wrap}
+.mkt button{background:none;border:0;color:var(--muted);font:inherit;font-size:13px;padding:4px 8px;border-radius:6px;cursor:pointer}
+.mkt button.a{color:var(--text);background:var(--line);font-weight:700}
+#q{margin:8px 10px;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:7px 10px;font:inherit;font-size:13px}
+#q:focus{outline:0;border-color:var(--gold)}
+.hd{display:grid;grid-template-columns:1fr auto auto;gap:8px;padding:4px 12px;font-size:11px;color:var(--muted);direction:ltr;border-bottom:1px solid var(--line)}
+.hd span:last-child{min-width:62px;text-align:right}
+#mk{height:720px;overflow:auto}
+.row .st{color:#F0B90B;margin-right:5px;cursor:pointer;opacity:.35} .row .st.on{opacity:1}
+.row .v{display:block;font-size:10px;color:var(--muted);font-weight:400}
+#cnt{padding:6px 12px;font-size:11px;color:var(--muted);border-top:1px solid var(--line)}
 .row{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid #1E2329;cursor:pointer;direction:ltr;font-variant-numeric:tabular-nums}
 .row:hover{background:#1E2329} .row.sel{background:#2B3139}
 .row .n{font-weight:700;unicode-bidi:isolate} .row .p{font-weight:700;transition:background .4s}
@@ -48,20 +65,23 @@ td{padding:5px 0;border-bottom:1px solid #1E2329} td:last-child{text-align:left;
 .muted{color:var(--muted);font-size:12px}
 footer{padding:10px 14px 30px;color:var(--muted);font-size:12px;text-align:center}
 .pro-only{} .beg .pro-only{display:none} .beg-only{display:none} .beg .beg-only{display:block}
-@media (max-width:1100px){main{grid-template-columns:1fr} #mk{max-height:none;display:flex;overflow-x:auto}
-  #mk .row{grid-template-columns:auto;min-width:120px;border-bottom:0;border-left:1px solid #1E2329;text-align:center}
-  #mk .row .c{text-align:center} #chart{height:700px}}
+@media (max-width:1100px){main{grid-template-columns:1fr} #mk{height:430px} #chart{height:700px}}
+@media (max-width:520px){.brand .t{display:none} .brand .w b{font-size:18px;letter-spacing:4px}}
 </style></head>
 <body>
 <header>
-  <div class="logo">NEXUS<span>_TRADE</span> <small style="color:var(--muted);font-size:12px;font-weight:400">Web</small></div>
+  <a class="brand" href="./" title="Nexus Innovations">__LOGO__<span class="w"><b>NEXUS</b><i>INNOVATIONS</i></span><span class="t">TRADE</span></a>
   <div class="sp"></div>
   <div class="seg" id="tfs"></div>
   <div class="seg" id="modes"><button data-m="pro">⚡ محترف</button><button data-m="beginner">🌱 مبتدئ</button></div>
 </header>
 <div id="tape"><div class="in" id="tapein"></div></div>
 <main>
-  <section class="card"><h3>السوق <small>لحظي من Binance</small></h3><div id="mk"></div></section>
+  <section class="card" id="mkc"><h3>كل الأسواق <small>لحظي من Binance</small></h3>
+    <div class="mkt" id="tabs"><button data-g="fav">⭐ المفضلة</button><button data-g="all">الكل</button><button data-g="com">سلع</button><button data-g="USDT">USDT</button><button data-g="FDUSD">FDUSD</button><button data-g="BTC">BTC</button></div>
+    <input id="q" placeholder="🔍 دوّر على أي عملة… (مثلاً PEPE)" autocomplete="off">
+    <div class="hd"><span>الزوج / الحجم</span><span>السعر</span><span>تغيّر 24س</span></div>
+    <div id="mk"></div><div id="cnt"></div></section>
   <section class="card"><iframe id="chart" title="chart"></iframe></section>
   <section class="card"><h3>تحليل Li <small id="upd">…</small></h3><div id="an">بحلل…</div></section>
 </main>
@@ -71,7 +91,7 @@ footer{padding:10px 14px 30px;color:var(--muted);font-size:12px;text-align:cente
 const C=__CFG__, $=id=>document.getElementById(id);
 const st=JSON.parse(localStorage.getItem('nexus')||'{}');
 let sym=st.sym||'BTC', tf=st.tf||'1h', mode=st.mode||'pro', capital=st.capital||1000, risk=st.risk||1;
-const save=()=>localStorage.setItem('nexus',JSON.stringify({sym,tf,mode,capital,risk}));
+const save=()=>localStorage.setItem('nexus',JSON.stringify({sym,tf,mode,capital,risk,grp,fav}));
 const A={}; C.assets.forEach(a=>A[a.key]=a);
 const fmt=x=>x>=1000?x.toLocaleString('en-US',{maximumFractionDigits:2}):x>=1?x.toFixed(x>=100?2:4):x.toPrecision(5);
 const TFS=['15m','1h','4h','1d'];
@@ -85,32 +105,69 @@ function drawTop(){
 $('tfs').onclick=e=>{ const t=e.target.dataset.t; if(t&&t!==tf){ tf=t; save(); drawTop(); select(sym,true);} };
 $('modes').onclick=e=>{ const m=e.target.dataset.m; if(m&&m!==mode){ mode=m; save(); drawTop(); select(sym,true);} };
 
-// ===== قايمة السوق والشريط اللي فوق: لحظي بالـ WebSocket =====
-const rows={}, tape={}, last={};
-for (const a of C.assets){
-  const r=document.createElement('div'); r.className='row'; r.dataset.k=a.key;
-  r.innerHTML='<span class="n">'+a.name+'</span><span class="p">…</span><span class="c">-</span>'; r.onclick=()=>select(a.key);
-  $('mk').appendChild(r); rows[a.sym]=r;
+// ===== كل الأسواق: كل أزواج Binance Spot + الذهب والفضة والبترول، لحظي بالـ WebSocket =====
+const M={}, rows={}, tape={}, last={}; let grp=st.grp||'USDT', fav=st.fav||['BTC','ETH','SOL','GOLD'], q='';
+const S2K={}; C.assets.forEach(a=>{ M[a.key]={...a,base:a.key,quote:a.market==='futures'?'':'USDT',c:0,o:0,qv:0,com:a.market==='futures'}; S2K[a.sym]=a.key; });
+const keyOf=(b,qt)=>qt==='USDT'?b:b+'/'+qt;
+function assetFor(k){ if(A[k]) return A[k]; const m=M[k]; if(m) return A[k]={key:k,name:m.base,title:m.base+'/'+m.quote,market:'spot',sym:m.sym};
+  if(/^[A-Z0-9]{2,15}$/.test(k)) return A[k]={key:k,name:k,title:k+'/USDT',market:'spot',sym:k+'USDT'}; return null; }
+const BAD=/^(USDC|FDUSD|TUSD|USDP|DAI|BUSD|EUR|AEUR|USD1|XUSD|EURI|PAXG?)$|(UP|DOWN|BULL|BEAR)$/;
+const vfmt=v=>v>=1e9?(v/1e9).toFixed(2)+'B':v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e3?(v/1e3).toFixed(0)+'K':v.toFixed(0);
+function visible(){
+  const ql=q.trim().toUpperCase();
+  let L=Object.entries(M).filter(([k,m])=> ql ? (m.base.startsWith(ql)||k.replace('/','').includes(ql)||m.name.includes(q.trim()))
+    : grp==='fav'?fav.includes(k) : grp==='com'?m.com : grp==='all'?true : m.quote===grp||(grp==='USDT'&&m.com));
+  L.sort((a,b)=> (b[1].com-a[1].com) || (b[1].qv-a[1].qv));
+  return L.slice(0,ql?150:400);
 }
+function rowHtml(k,m){ return '<span class="n"><span class="st'+(fav.includes(k)?' on':'')+'" data-f="'+k+'">★</span>'+m.name+(m.quote&&m.quote!=='USDT'?'<small class="muted">/'+m.quote+'</small>':'')+
+  '<span class="v">'+(m.com?'سلعة · عقود Binance':'Vol '+vfmt(m.qv))+'</span></span><span class="p">…</span><span class="c">-</span>'; }
+function drawList(){
+  const L=visible(), mk=$('mk'); mk.innerHTML=''; for(const k in rows) delete rows[k];
+  for (const [k,m] of L){ const r=document.createElement('div'); r.className='row'+(k===sym?' sel':''); r.dataset.k=k; r.innerHTML=rowHtml(k,m);
+    mk.appendChild(r); rows[m.sym]=r; paint(m.sym,null); }
+  $('cnt').textContent=Object.keys(M).length>30?('بيعرض '+L.length+' من '+Object.keys(M).length+' سوق · اكتب اسم العملة عشان تلاقيها بسرعة'):'بحمّل كل الأسواق…';
+  [...$('tabs').children].forEach(b=>b.className=b.dataset.g===grp&&!q?'a':'');
+}
+$('mk').onclick=e=>{ const f=e.target.dataset.f; if(f){ fav=fav.includes(f)?fav.filter(x=>x!==f):fav.concat(f); save(); e.target.classList.toggle('on'); if(grp==='fav') drawList(); return; }
+  const r=e.target.closest('.row'); if(r) select(r.dataset.k); };
+$('tabs').onclick=e=>{ const g=e.target.dataset.g; if(g){ grp=g; q=''; $('q').value=''; save(); drawList(); $('mk').scrollTop=0; } };
+let qt; $('q').oninput=e=>{ q=e.target.value; clearTimeout(qt); qt=setTimeout(drawList,150); };
 for (let k=0;k<2;k++) for (const a of C.assets){ const t=document.createElement('span'); t.className='tk';
   t.innerHTML='<b>'+a.name+'</b><i class="tp">…</i><i class="tc"></i>'; t.onclick=()=>select(a.key); $('tapein').appendChild(t); (tape[a.sym]||=[]).push(t); }
-function tick(s,c,o){
-  c=+c; o=+o; const ch=o?(c-o)/o*100:0, r=rows[s]; if(!r) return;
-  const dir= last[s]!==undefined && c!==last[s] ? (c>last[s]?'up':'down') : null; last[s]=c;
-  const p=r.querySelector('.p'); p.textContent=fmt(c);
-  if(dir){ p.className='p '+dir+' '+(dir==='up'?'fu':'fd'); setTimeout(()=>p.classList.remove('fu','fd'),400); }
-  const cc=r.querySelector('.c'); cc.textContent=(ch>=0?'+':'')+ch.toFixed(2)+'%'; cc.className='c '+(ch>=0?'up':'down');
-  for (const t of tape[s]){ const tp=t.querySelector('.tp'); tp.textContent=fmt(c); if(dir) tp.className='tp '+dir;
+function paint(s,dir){
+  const k=S2K[s], m=M[k]; if(!m||!m.c) return; const ch=m.o?(m.c-m.o)/m.o*100:0, r=rows[s];
+  if(r){ const p=r.querySelector('.p'); p.textContent=fmt(m.c);
+    p.className='p'+(dir?' '+dir+' '+(dir==='up'?'fu':'fd'):''); if(dir) setTimeout(()=>p.classList.remove('fu','fd'),400);
+    const cc=r.querySelector('.c'); cc.textContent=(ch>=0?'+':'')+ch.toFixed(2)+'%'; cc.className='c '+(ch>=0?'up':'down'); }
+  for (const t of tape[s]||[]){ const tp=t.querySelector('.tp'); tp.textContent=fmt(m.c); if(dir) tp.className='tp '+dir;
     const tc=t.querySelector('.tc'); tc.textContent=(ch>=0?'+':'')+ch.toFixed(2)+'%'; tc.className='tc '+(ch>=0?'up':'down'); }
 }
-function live(market){
-  const syms=C.assets.filter(a=>a.market===market).map(a=>a.sym); if(!syms.length) return;
-  for (const s of syms) fetch(C.hosts[market].rest[0]+'/ticker/24hr?symbol='+s).then(r=>r.json()).then(t=>tick(s,t.lastPrice,t.openPrice)).catch(()=>{});
-  let i=0; const go=()=>{ const ws=new WebSocket(C.hosts[market].ws[i%C.hosts[market].ws.length]+'?streams='+syms.map(s=>s.toLowerCase()+'@miniTicker').join('/'));
-    ws.onmessage=ev=>{ const d=(JSON.parse(ev.data).data)||{}; if(d.e==='24hrMiniTicker') tick(d.s,d.c,d.o); };
-    ws.onclose=()=>{ i++; setTimeout(go,3000); }; ws.onerror=()=>{ try{ws.close();}catch(e){} }; }; go();
+function tick(s,c,o,qv){
+  const k=S2K[s], m=M[k]; if(!m) return; c=+c; const dir= m.c && c!==m.c ? (c>m.c?'up':'down') : null;
+  m.c=c; m.o=+o; if(qv!==undefined) m.qv=+qv; if(rows[s]||tape[s]) paint(s,dir);
 }
-live('spot'); live('futures');
+function sock(url,onmsg){ let i=0; const go=()=>{ const ws=new WebSocket(url(i)); ws.onmessage=ev=>onmsg(JSON.parse(ev.data));
+  ws.onclose=()=>{ i++; setTimeout(go,3000); }; ws.onerror=()=>{ try{ws.close();}catch(e){} }; }; go(); }
+// السلع: عقود Binance الدائمة
+const fut=C.assets.filter(a=>a.market==='futures').map(a=>a.sym), FH=C.hosts.futures;
+for (const s of fut) fetch(FH.rest[0]+'/ticker/24hr?symbol='+s).then(r=>r.json()).then(t=>tick(s,t.lastPrice,t.openPrice,t.quoteVolume)).catch(()=>{});
+sock(i=>FH.ws[i%FH.ws.length]+'?streams='+fut.map(s=>s.toLowerCase()+'@miniTicker').join('/'), j=>{ const d=j.data||{}; if(d.e==='24hrMiniTicker') tick(d.s,d.c,d.o,d.q); });
+// كل أزواج Spot
+(async()=>{
+  const SH=C.hosts.spot, QS=['USDT','FDUSD','USDC','BTC','ETH','BNB','TRY','EUR']; let tk=null;
+  for (const h of SH.rest){ try{ tk=await fetch(h+'/ticker/24hr?type=MINI').then(r=>r.json()); if(Array.isArray(tk)) break; }catch(e){} }
+  const now=Date.now();
+  if(Array.isArray(tk)) for (const t of tk){
+    if(+t.quoteVolume<=0 || now-t.closeTime>36e5*3) continue;           // أزواج متوقفة
+    const qt=QS.find(x=>t.symbol.endsWith(x)&&t.symbol.length>x.length); if(!qt) continue;
+    const b=t.symbol.slice(0,-qt.length); if(BAD.test(b)) continue;
+    const k=keyOf(b,qt); if(M[k]&&M[k].com) continue;
+    M[k]={key:k,name:b,base:b,quote:qt,sym:t.symbol,c:+t.lastPrice,o:+t.openPrice,qv:+t.quoteVolume,com:false}; S2K[t.symbol]=k; }
+  drawList(); C.assets.forEach(a=>paint(a.sym,null));
+  sock(i=>SH.ws[i%SH.ws.length].replace(/\/stream$/,'/ws')+'/!miniTicker@arr', arr=>{ if(Array.isArray(arr)) for (const d of arr) tick(d.s,d.c,d.o,d.q); });
+})();
+drawList();
 
 // ===== التحليل (بيتعمل في المتصفح) =====
 async function klines(a){
@@ -176,15 +233,15 @@ function render(a,x){
 }
 let gen=0, timer=null;
 async function run(first){
-  const my=gen, a=A[sym];
+  const my=gen, a=assetFor(sym);
   try{ const x=analyze(await klines(a)); if(my!==gen) return; render(a,x);
     if(first){ const lv=[{price:x.sup,color:'__UP__',title:'دعم',style:2},{price:x.res,color:'__DOWN__',title:'مقاومة',style:2}];
       if(x.trend!=='down') lv.push({price:x.entry,color:'#F0B90B',title:'دخول',style:0},{price:x.stop,color:'__DOWN__',title:'وقف',style:0},{price:x.t1,color:'__UP__',title:'هدف 1',style:0});
-      $('chart').src='chart.html?s='+sym+'&tf='+tf+'&mode='+mode+'&lv='+encodeURIComponent(JSON.stringify(lv.map(l=>({...l,price:+l.price.toPrecision(8)})))); }
-  }catch(e){ if(my!==gen) return; $('an').innerHTML='مش قادر أوصل لأسعار Binance دلوقتي. هجرب تاني لوحدي.'; if(first) $('chart').src='chart.html?s='+sym+'&tf='+tf+'&mode='+mode; }
+      $('chart').src='chart.html?s='+encodeURIComponent(sym)+'&p='+A[sym].sym+'&tf='+tf+'&mode='+mode+'&lv='+encodeURIComponent(JSON.stringify(lv.map(l=>({...l,price:+l.price.toPrecision(8)})))); }
+  }catch(e){ if(my!==gen) return; $('an').innerHTML='مش قادر أوصل لأسعار Binance دلوقتي. هجرب تاني لوحدي.'; if(first) $('chart').src='chart.html?s='+encodeURIComponent(sym)+'&p='+a.sym+'&tf='+tf+'&mode='+mode; }
 }
 function select(k,force){
-  if(!A[k]) return; if(k===sym && !force && $('chart').src) return;
+  if(!assetFor(k)) return; if(k===sym && !force && $('chart').src) return;
   sym=k; save(); gen++;
   document.querySelectorAll('.row').forEach(r=>r.classList.toggle('sel',r.dataset.k===k));
   $('an').textContent='بحلل…'; run(true);

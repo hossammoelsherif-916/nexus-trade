@@ -8,6 +8,7 @@
 
 import json
 import sys
+from urllib.parse import quote
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,7 +37,8 @@ def chart_html(height: int = 560) -> str:
     base = {"hosts": HOSTS, "intervals": INTERVALS, "beginnerIntervals": BEGINNER_INTERVALS, "tfAr": TF_AR,
             "assets": {a["key"]: a for a in assets()}}
     cfg_js = """(function(B){
-  const q=new URLSearchParams(location.search), a=B.assets[(q.get('s')||'BTC').toUpperCase()]||B.assets.BTC;
+  const q=new URLSearchParams(location.search), k=(q.get('s')||'BTC').toUpperCase(), ps=(q.get('p')||'').toUpperCase();
+  const a=B.assets[k]||(/^[A-Z0-9]{3,20}$/.test(ps)?{sym:ps,title:k.includes('/')?k:k+'/USDT',market:'spot'}:B.assets.BTC);
   const mode=q.get('mode')==='beginner'?'beginner':'pro', iv=mode==='pro'?B.intervals:B.beginnerIntervals;
   let tf=q.get('tf')||'1h'; if(!iv.includes(tf)) tf=iv.includes('1h')?'1h':iv[0];
   let lv=[]; try{ lv=JSON.parse(q.get('lv')||'[]'); }catch(e){}
@@ -49,7 +51,9 @@ def chart_html(height: int = 560) -> str:
 
 def index_html() -> str:
     cfg = {"assets": assets(), "hosts": HOSTS, "tfAr": TF_AR}
+    logo = Path(__file__).with_name("logo.svg").read_text(encoding="utf-8").strip()
     return (Path(__file__).with_name("app.html").read_text(encoding="utf-8")
+            .replace("__ICON__", quote(logo)).replace("__LOGO__", logo)
             .replace("__CFG__", json.dumps(cfg, ensure_ascii=False)).replace("__UP__", UP).replace("__DOWN__", DOWN))
 
 
