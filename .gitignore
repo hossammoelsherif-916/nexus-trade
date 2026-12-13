@@ -8,3 +8,4 @@ alerts_config.json
 .alerts_state.json
 windows/nexus.ico
 nexus_secrets.json
+web/dist/
