@@ -11,6 +11,7 @@ import streamlit.components.v1 as components
 from trade_agent import alerts as alerts_mod
 from trade_agent import claude_brain
 from trade_agent import cloud
+from trade_agent import pwa
 from trade_agent import updater
 from trade_agent.analyzer import analyze
 from trade_agent.backtest import backtest
@@ -24,8 +25,9 @@ from trade_agent.ideas import AVOID, BUY, WAIT, suggest
 from trade_agent.jarvis import HELP_TEXT, ollama_models, respond
 from trade_agent.setups import build_setup, find_setups
 
-st.set_page_config(page_title="NEXUS TRADE · Nexus Innovations", page_icon=str(Path(__file__).parent / "trade_agent" / "static" / "logo.svg"), layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="NEXUS TRADE · Nexus Innovations", page_icon=pwa.PAGE_ICON, layout="wide", initial_sidebar_state="collapsed")
 st.markdown(CSS, unsafe_allow_html=True)
+pwa.install()  # تثبيت كتطبيق باسم NEXUS TRADE ولوجو Nexus (مش لوجو Streamlit)
 
 if cloud.password() and not st.session_state.get("nexus_ok"):
     # المنصة أونلاين: محدش يفتحها غير اللي معاه الباسورد اللي انت حاطه في إعدادات السيرفر

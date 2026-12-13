@@ -9,3 +9,4 @@ alerts_config.json
 windows/nexus.ico
 nexus_secrets.json
 web/dist/
+static/*.png
