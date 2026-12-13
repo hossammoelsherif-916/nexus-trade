@@ -16,9 +16,9 @@ from trade_agent.analyzer import analyze
 from trade_agent.backtest import backtest
 from trade_agent.confidence import label as conf_label
 from trade_agent.assets import COMMODITIES, POPULAR_CRYPTO, default_watchlist
-from trade_agent.theme import CSS, header_html
+from trade_agent.theme import CSS, WEB_URL
 from trade_agent.live_chart import widget_html
-from trade_agent.realtime import board_height, frame_height, levels_from, market_board_html, realtime_html, ticker_strip_html
+from trade_agent.realtime import board_height, frame_height, levels_from, market_board_html, realtime_html
 from trade_agent.data import TIMEFRAMES
 from trade_agent.ideas import AVOID, BUY, WAIT, suggest
 from trade_agent.jarvis import HELP_TEXT, ollama_models, respond
@@ -61,8 +61,10 @@ def fmt(x: float) -> str:
     return f"{x:,.2f}" if x >= 1 else f"{x:.6g}"
 
 
-st.markdown(header_html(updater.local_version()), unsafe_allow_html=True)
-components.html(ticker_strip_html(), height=54)
+# الشاشة الرئيسية: نفس شكل النسخة الخفيفة بالظبط (لوجو، شريط أسعار، كل الأسواق، شارت لايف، تحليل Li)
+components.iframe(WEB_URL, height=1010, scrolling=True)
+st.markdown('<div class="nx-tools">🧰 أدوات Li المتقدمة: الشات، التحليل الكامل، الصفقات، الاختبار التاريخي والتنبيهات</div>',
+            unsafe_allow_html=True)
 
 
 def view_mode() -> str:

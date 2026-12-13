@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 LOGO_SVG = (Path(__file__).parent / "static" / "logo.svg").read_text(encoding="utf-8").strip()
+WEB_URL = "https://hossammoelsherif-916-nexus-trade.static.hf.space/index.html"  # النسخة الخفيفة (نفس الشكل)
 LOGO_URI = "data:image/svg+xml;base64," + base64.b64encode(LOGO_SVG.encode()).decode()
 
 CSS = """
@@ -16,7 +17,9 @@ CSS = """
 [data-testid="stMain"], [data-testid="stSidebarContent"], .stMarkdown, p, li, label, h1, h2, h3, h4, h5 {direction: rtl; text-align: right;}
 .stApp{background:var(--bg);}
 header[data-testid="stHeader"]{background:transparent;}
-.block-container{padding-top:1.2rem;max-width:1600px;}
+.block-container{padding-top:.6rem;max-width:1800px;padding-left:.8rem;padding-right:.8rem;}
+iframe[title="st.iframe"], .stIFrame iframe{border:1px solid var(--line);border-radius:12px;}
+.nx-tools{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 16px;margin:10px 0 4px;color:var(--gold);font-weight:700;}
 h1,h2,h3,h4,h5{color:var(--txt);font-weight:700;}
 /* الشريط العلوي */
 .nx-top{display:flex;align-items:center;justify-content:space-between;gap:12px;
