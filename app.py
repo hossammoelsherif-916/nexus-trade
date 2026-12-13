@@ -9,15 +9,15 @@ import streamlit.components.v1 as components
 
 from trade_agent import alerts as alerts_mod
 from trade_agent import claude_brain
+from trade_agent import cloud
 from trade_agent import updater
 from trade_agent.analyzer import analyze
 from trade_agent.backtest import backtest
 from trade_agent.confidence import label as conf_label
 from trade_agent.assets import COMMODITIES, POPULAR_CRYPTO, default_watchlist
-from trade_agent.pro_chart import pro_chart_html
 from trade_agent.theme import CSS, header_html
 from trade_agent.live_chart import widget_html
-from trade_agent.realtime import frame_height, levels_from, realtime_html, ticker_strip_html
+from trade_agent.realtime import board_height, frame_height, levels_from, market_board_html, realtime_html, ticker_strip_html
 from trade_agent.data import TIMEFRAMES
 from trade_agent.ideas import AVOID, BUY, WAIT, suggest
 from trade_agent.jarvis import HELP_TEXT, ollama_models, respond
@@ -25,6 +25,17 @@ from trade_agent.setups import build_setup, find_setups
 
 st.set_page_config(page_title="NEXUS_TRADE", page_icon="🤖", layout="wide", initial_sidebar_state="collapsed")
 st.markdown(CSS, unsafe_allow_html=True)
+
+if cloud.password() and not st.session_state.get("nexus_ok"):
+    # المنصة أونلاين: محدش يفتحها غير اللي معاه الباسورد اللي انت حاطه في إعدادات السيرفر
+    st.markdown("## 🔒 NEXUS_TRADE")
+    entered = st.text_input("الباسورد", type="password")
+    if entered:
+        if cloud.check_password(entered):
+            st.session_state["nexus_ok"] = True
+            st.rerun()
+        st.error("الباسورد غلط.")
+    st.stop()
 
 DISCLAIMER = (
     "⚠️ **تنبيه مهم:** الأداة دي للتعليم والمساعدة في التحليل بس، ومش نصيحة مالية. "
@@ -53,14 +64,16 @@ st.markdown(header_html(updater.local_version()), unsafe_allow_html=True)
 components.html(ticker_strip_html(), height=54)
 
 
-def pro_chart(a, setup=None, height: int = 560) -> None:
-    components.html(pro_chart_html(a, setup, height), height=height + 10)
+def view_mode() -> str:
+    """مستوى العرض: "beginner" مبسّط ومشروح، "pro" زي Binance بالظبط."""
+    return st.session_state.get("view_mode", "pro")
 
 
 def live_chart(symbol: str, timeframe: str, a=None, setup=None, height: int = 640) -> None:
     """شارت لحظي من Binance (الشمعة بتتحرك مع كل صفقة في السوق)، ومعاه خطوط الصفقة لو موجودة."""
     levels = levels_from(a, setup) if a is not None else []
-    components.html(realtime_html(symbol, timeframe, levels, height), height=frame_height(height))
+    mode = view_mode()
+    components.html(realtime_html(symbol, timeframe, levels, height, mode), height=frame_height(height, mode))
 
 
 @st.cache_data(ttl=600, show_spinner=False)
@@ -71,6 +84,8 @@ def _update_info() -> dict:
 @st.fragment(run_every=600)
 def update_banner():
     """بيشيّك على GitLab كل 10 دقايق، ولو فيه نسخة جديدة يظهر إشعار حتى والبرنامج مفتوح."""
+    if cloud.CLOUD:  # السيرفر بيتحدّث لوحده من GitLab
+        return
     info = _update_info()
     if not info["available"]:
         return
@@ -100,6 +115,9 @@ with st.expander("⚠️ تنبيه مهم قبل ما تبدأ"):
     st.warning(DISCLAIMER)
 
 with st.sidebar:
+    st.radio("👁️ مستوى العرض", ["pro", "beginner"], key="view_mode", horizontal=True,
+             format_func=lambda m: "⚡ محترف" if m == "pro" else "🌱 مبتدئ",
+             help="المحترف: شاشة زي Binance (دفتر أوامر، آخر صفقات، MACD). المبتدئ: نفس الأسعار اللحظية بس مبسّطة ومشروحة بالعربي.")
     st.header("⚙️ الإعدادات")
     tf = st.selectbox("الفريم الزمني", list(TIMEFRAMES), index=list(TIMEFRAMES).index("1d"), format_func=lambda k: TIMEFRAMES[k])
     st.caption("نصيحة: ابدأ بالفريم اليومي، أهدى وأوضح.")
@@ -112,7 +130,7 @@ with st.sidebar:
     st.caption("⚡ كل حاجة بتتحدث لوحدها: الشارتات لحظة بلحظة، والأرقام والجداول كل شوية.")
     st.divider()
     models = ollama_models()
-    claude_key = claude_brain.load_key()
+    claude_key = st.session_state.get("claude_key_session", "") if cloud.CLOUD else claude_brain.load_key()
     brain_opts = ["Claude Opus (الأذكى)"] + (["Ollama (مجاني على جهازك)"] if models else []) + ["من غير عقل إضافي"]
     brain_default = 0 if claude_key or not models else 1
     brain = st.radio("🧠 عقل Li للأسئلة العامة", brain_opts, index=brain_default)
@@ -125,11 +143,14 @@ with st.sidebar:
             st.caption(
                 "Claude Opus مدفوع حسب الاستخدام (سنتات قليلة لكل سؤال تقريبًا). "
                 "اعمل حساب على console.anthropic.com، اشحن رصيد صغير، وبعدين من API Keys اعمل مفتاح والصقه هنا. "
-                "المفتاح بيتحفظ على جهازك بس."
+                + ("المفتاح بيفضل في التاب ده بس ومبيتحفظش على السيرفر." if cloud.CLOUD else "المفتاح بيتحفظ على جهازك بس.")
             )
             new_key = st.text_input("الصق المفتاح هنا", type="password", key="claude_key_in")
             if st.button("💾 احفظ المفتاح") and new_key.strip():
-                claude_brain.save_key(new_key)
+                if cloud.CLOUD:  # على السيرفر: للجلسة دي بس، مبيتحفظش في أي ملف
+                    st.session_state["claude_key_session"] = new_key.strip()
+                else:
+                    claude_brain.save_key(new_key)
                 st.success("اتحفظ ✅")
                 st.rerun()
         if claude_key:
@@ -141,7 +162,10 @@ with st.sidebar:
     else:
         st.caption("Li هيرد على أوامر التداول بس.")
     st.divider()
-    with st.expander(f"🔄 التحديثات (نسختك {updater.local_version()})"):
+    with st.expander(f"🔄 التحديثات (نسختك {updater.local_version()})", expanded=False) if not cloud.CLOUD else st.container():
+      if cloud.CLOUD:
+        st.caption(f"☁️ نسخة أونلاين {updater.local_version()}: بتتحدّث لوحدها من GitLab.")
+      else:
         info = _update_info()
         if info["remote"] is None:
             st.caption("مش قادر أشوف التحديثات على GitLab. لو المشروع private، حط توكن قراءة (read_api) من "
@@ -179,10 +203,7 @@ with tab0:
             st.markdown(m["content"])
             last = i == len(st.session_state.chat) - 1
             for ca, cs in m.get("charts", []):
-                if last:  # آخر رد بشارت لحظي، والقديم ثابت عشان الجهاز ميتقلش
-                    live_chart(ca.symbol, ca.timeframe, ca, cs, height=440)
-                else:
-                    pro_chart(ca, cs, height=440)
+                live_chart(ca.symbol, ca.timeframe, ca, cs, height=440)
     prompt = st.chat_input("اكتب لـ Li... (مثلًا: حلل الفضة)") or preset
     if prompt:
         st.session_state.chat.append({"role": "user", "content": prompt})
@@ -211,65 +232,70 @@ with tab_live:
         components.html(widget_html(live_sym, live_tf, height=780), height=790)
 
 with tab_alerts:
-    st.subheader("🔔 تنبيهات الحركات الشاذة")
-    cfg = alerts_mod.load_config()
-    st.markdown(
-        "Li بيراقب السوق ويبعتلك لو حصل: **طلوع أو نزول مفاجئ**، **حجم تداول غير طبيعي**، "
-        "**RSI دخل تشبع**، **كسر دعم أو اختراق مقاومة**، أو **صفقة جديدة بثقة عالية**."
-    )
-    with st.form("alerts_form"):
-        syms = st.multiselect("الأصول اللي يراقبها", ALL_SYMBOLS, default=[x for x in cfg["symbols"] if x in ALL_SYMBOLS],
-                              format_func=label)
-        a1, a2 = st.columns(2)
-        atf = a1.selectbox("فريم المراقبة", ["1m", "5m", "15m", "30m", "1h"], index=["1m", "5m", "15m", "30m", "1h"].index(cfg["timeframe"]) if cfg["timeframe"] in ["1m", "5m", "15m", "30m", "1h"] else 1,
-                           format_func=lambda k: TIMEFRAMES[k])
-        sens = a2.select_slider("الحساسية", ["عالية", "متوسطة", "قليلة"], value="متوسطة",
-                                help="عالية = تنبيهات أكتر. قليلة = الحاجات الكبيرة بس.")
-        st.markdown("**تليجرام** (اختياري)")
-        t1, t2 = st.columns(2)
-        token = t1.text_input("Bot Token", value=cfg.get("telegram_token", ""), type="password")
-        chat = t2.text_input("Chat ID", value=cfg.get("telegram_chat_id", ""),
-                             help="سيبه فاضي ودوس 'هات الـ Chat ID' بعد ما تبعت أي رسالة للبوت.")
-        ntfy = st.text_input("أو اسم قناة ntfy (اختياري)", value=cfg.get("ntfy_topic", ""))
-        saved = st.form_submit_button("💾 احفظ الإعدادات", type="primary")
-    if saved:
-        mult = {"عالية": 2.0, "متوسطة": 3.0, "قليلة": 4.0}[sens]
-        cfg.update({"symbols": syms, "timeframe": atf, "spike_atr": mult, "volume_mult": mult,
-                    "telegram_token": token.strip(), "telegram_chat_id": chat.strip(), "ntfy_topic": ntfy.strip()})
-        alerts_mod.save_config(cfg)
-        st.success("اتحفظ ✅")
-    b1, b2, b3 = st.columns(3)
-    if b1.button("🆔 هات الـ Chat ID", disabled=not cfg.get("telegram_token")):
-        try:
-            cid = alerts_mod.telegram_chat_id(cfg["telegram_token"])
-        except Exception as e:  # noqa: BLE001
-            st.error(f"مقدرتش أوصل للبوت: {e}")
-        else:
-            if cid:
-                cfg["telegram_chat_id"] = cid
-                alerts_mod.save_config(cfg)
-                st.success(f"لقيته واتحفظ: {cid}")
+    if cloud.CLOUD:
+        st.subheader("🔔 تنبيهات الحركات الشاذة")
+        st.info("التنبيهات (تليجرام/ntfy) بتشتغل من نسخة الكمبيوتر بس، عشان التوكنات بتاعتك متتحفظش على سيرفر عام. "
+                "شغّل run_alerts.bat على الكمبيوتر وهتوصلك على الموبايل في أي مكان.")
+    else:
+        st.subheader("🔔 تنبيهات الحركات الشاذة")
+        cfg = alerts_mod.load_config()
+        st.markdown(
+            "Li بيراقب السوق ويبعتلك لو حصل: **طلوع أو نزول مفاجئ**، **حجم تداول غير طبيعي**، "
+            "**RSI دخل تشبع**، **كسر دعم أو اختراق مقاومة**، أو **صفقة جديدة بثقة عالية**."
+        )
+        with st.form("alerts_form"):
+            syms = st.multiselect("الأصول اللي يراقبها", ALL_SYMBOLS, default=[x for x in cfg["symbols"] if x in ALL_SYMBOLS],
+                                  format_func=label)
+            a1, a2 = st.columns(2)
+            atf = a1.selectbox("فريم المراقبة", ["1m", "5m", "15m", "30m", "1h"], index=["1m", "5m", "15m", "30m", "1h"].index(cfg["timeframe"]) if cfg["timeframe"] in ["1m", "5m", "15m", "30m", "1h"] else 1,
+                               format_func=lambda k: TIMEFRAMES[k])
+            sens = a2.select_slider("الحساسية", ["عالية", "متوسطة", "قليلة"], value="متوسطة",
+                                    help="عالية = تنبيهات أكتر. قليلة = الحاجات الكبيرة بس.")
+            st.markdown("**تليجرام** (اختياري)")
+            t1, t2 = st.columns(2)
+            token = t1.text_input("Bot Token", value=cfg.get("telegram_token", ""), type="password")
+            chat = t2.text_input("Chat ID", value=cfg.get("telegram_chat_id", ""),
+                                 help="سيبه فاضي ودوس 'هات الـ Chat ID' بعد ما تبعت أي رسالة للبوت.")
+            ntfy = st.text_input("أو اسم قناة ntfy (اختياري)", value=cfg.get("ntfy_topic", ""))
+            saved = st.form_submit_button("💾 احفظ الإعدادات", type="primary")
+        if saved:
+            mult = {"عالية": 2.0, "متوسطة": 3.0, "قليلة": 4.0}[sens]
+            cfg.update({"symbols": syms, "timeframe": atf, "spike_atr": mult, "volume_mult": mult,
+                        "telegram_token": token.strip(), "telegram_chat_id": chat.strip(), "ntfy_topic": ntfy.strip()})
+            alerts_mod.save_config(cfg)
+            st.success("اتحفظ ✅")
+        b1, b2, b3 = st.columns(3)
+        if b1.button("🆔 هات الـ Chat ID", disabled=not cfg.get("telegram_token")):
+            try:
+                cid = alerts_mod.telegram_chat_id(cfg["telegram_token"])
+            except Exception as e:  # noqa: BLE001
+                st.error(f"مقدرتش أوصل للبوت: {e}")
             else:
-                st.warning("ابعت أي رسالة للبوت بتاعك على تليجرام الأول، وبعدين دوس تاني.")
-    if b2.button("📨 ابعت تنبيه تجربة"):
-        try:
-            sent = alerts_mod.notify(cfg, "ده تنبيه تجربة. لو وصلك يبقى كله تمام 👌")
-        except Exception as e:  # noqa: BLE001
-            st.error(f"الإرسال فشل: {e}")
-        else:
-            st.success("اتبعت على: " + "، ".join(sent)) if sent else st.warning("مفيش قناة متظبطة لسه.")
-    if b3.button("🔍 افحص السوق دلوقتي"):
-        with st.spinner("بفحص..."):
-            new, errs = alerts_mod.check_once(cfg)
-        if new:
-            for al in new:
-                st.toast(al.text)
-                st.info(al.text)
-        else:
-            st.success("مفيش حاجة شاذة جديدة دلوقتي.")
-        for e in errs:
-            st.caption(f"تعذّر {e}")
-    st.info("عشان التنبيهات توصلك وإنت مش فاتح التطبيق: شغّل **run_alerts.bat** وسيبه شغال.")
+                if cid:
+                    cfg["telegram_chat_id"] = cid
+                    alerts_mod.save_config(cfg)
+                    st.success(f"لقيته واتحفظ: {cid}")
+                else:
+                    st.warning("ابعت أي رسالة للبوت بتاعك على تليجرام الأول، وبعدين دوس تاني.")
+        if b2.button("📨 ابعت تنبيه تجربة"):
+            try:
+                sent = alerts_mod.notify(cfg, "ده تنبيه تجربة. لو وصلك يبقى كله تمام 👌")
+            except Exception as e:  # noqa: BLE001
+                st.error(f"الإرسال فشل: {e}")
+            else:
+                st.success("اتبعت على: " + "، ".join(sent)) if sent else st.warning("مفيش قناة متظبطة لسه.")
+        if b3.button("🔍 افحص السوق دلوقتي"):
+            with st.spinner("بفحص..."):
+                new, errs = alerts_mod.check_once(cfg)
+            if new:
+                for al in new:
+                    st.toast(al.text)
+                    st.info(al.text)
+            else:
+                st.success("مفيش حاجة شاذة جديدة دلوقتي.")
+            for e in errs:
+                st.caption(f"تعذّر {e}")
+        st.info("عشان التنبيهات توصلك وإنت مش فاتح التطبيق: شغّل **run_alerts.bat** وسيبه شغال.")
 
 with tab1:
     st.subheader("حلل أصل واحد")
@@ -329,7 +355,8 @@ with tab1:
 
 with tab2:
     st.subheader("📈 السوق: أنهي أصول تستاهل المراقبة؟")
-    st.caption("جدول السوق زي المنصات: كل الأصول مترتبة من الأقوى للأضعف حسب تحليل Li.")
+    st.caption("الأسعار دي لحظية من Binance وبتتحرك لوحدها. وتحتها تحليل Li لكل أصل.")
+    components.html(market_board_html(watch, view_mode()), height=board_height(watch))
 
     @st.fragment(run_every=REFRESH_LISTS)
     def market_table():
@@ -392,11 +419,8 @@ with tab3:
                     for c in s.checks:
                         mark = "✅" if c.passed else ("➖" if c.passed is None else "❌")
                         st.markdown(f"{mark} {c.name} ({c.weight} نقطة)")
-                with st.expander("📈 الشارت" + (" (لحظي)" if n < 3 else "")):
-                    if n < 3:  # أول 3 صفقات لحظي، والباقي ثابت عشان النت والجهاز ميتقلوش
-                        live_chart(a.symbol, a.timeframe, a, s, height=480)
-                    else:
-                        pro_chart(a, s, height=480)
+                with st.expander("📈 الشارت (لحظي)", expanded=n == 0):
+                    live_chart(a.symbol, a.timeframe, a, s, height=480)
                 for w in s.warnings:
                     st.warning(w)
         for e in errors:
