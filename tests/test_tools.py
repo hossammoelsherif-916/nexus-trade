@@ -287,3 +287,22 @@ def test_ticker_strip_live():
 
     h = ticker_strip_html()
     assert "XAUUSDT" in h and "BTCUSDT" in h and "@miniTicker" in h and "/market/stream" in h
+
+
+def test_view_modes_board_and_cloud(monkeypatch):
+    from trade_agent import cloud
+    from trade_agent.realtime import board_height, frame_height, market_board_html, realtime_html
+
+    pro = realtime_html("BTC", "15m", mode="pro")
+    beg = realtime_html("BTC", "1m", mode="beginner")
+    assert "@depth20@100ms" in pro and '"mode": "pro"' in pro
+    assert '"mode": "beginner"' in beg and '"tf": "1h"' in beg  # المبتدئ مفيهوش فريم الدقيقة
+    assert "fstream.binance.com/public/stream" in realtime_html("GOLD", "1h")
+    assert frame_height(600, "beginner") < frame_height(600, "pro")
+    b = market_board_html(["BTC", "GOLD", "BTC"])
+    assert b.count('"sym": "BTCUSDT"') == 1 and "XAUUSDT" in b and "@miniTicker" in b
+    assert board_height(["BTC", "GOLD"]) > 52
+    monkeypatch.setenv("NEXUS_PASSWORD", "s3cret")
+    assert cloud.check_password("s3cret") and not cloud.check_password("nope")
+    monkeypatch.delenv("NEXUS_PASSWORD")
+    assert cloud.check_password("")

@@ -1,0 +1,19 @@
+# نشر NEXUS_TRADE مجانًا على Render (بيشتغل والكمبيوتر مقفول، ومن أي مكان).
+# في Render: New ← Blueprint ← اختار مشروع trade-agent من GitLab ← Apply.
+services:
+  - type: web
+    name: nexus-trade
+    runtime: python
+    plan: free
+    region: frankfurt          # قريب من مصر، وBinance شغالة منه
+    autoDeploy: true           # أي تحديث يترفع على GitLab بينزل على السيرفر لوحده
+    buildCommand: pip install -r requirements.txt
+    startCommand: streamlit run app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true
+    healthCheckPath: /_stcore/health
+    envVars:
+      - key: NEXUS_CLOUD
+        value: "1"
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: NEXUS_PASSWORD   # Render هيطلب منك تكتبه وقت النشر: ده باسورد فتح المنصة
+        sync: false
