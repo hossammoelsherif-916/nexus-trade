@@ -22,6 +22,7 @@ from .analyzer import analyze_df
 from .assets import default_watchlist, resolve
 from .data import clear_cache, get_candles
 from .setups import build_setup
+from . import smart_alerts
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = ROOT / "alerts_config.json"
@@ -41,6 +42,8 @@ DEFAULT_CONFIG = {
     "telegram_token": "",
     "telegram_chat_id": "",
     "ntfy_topic": "",
+    # التنبيهات الذكية (نزول/طلوع حاد، كسر دعم، بيع قوي، RSI، قرب مقاومة، فرصة صفقة)
+    "smart": dict(smart_alerts.DEFAULTS),
 }
 
 
@@ -57,6 +60,7 @@ def load_config() -> dict:
     cfg = dict(DEFAULT_CONFIG)
     if CONFIG_PATH.exists():
         cfg.update(json.loads(CONFIG_PATH.read_text(encoding="utf-8")))
+    cfg["smart"] = {**smart_alerts.DEFAULTS, **(cfg.get("smart") or {})}
     return cfg
 
 
@@ -152,6 +156,14 @@ def check_once(cfg: dict | None = None, send: bool = True) -> tuple[list[Alert],
                     new.append(al)
         except Exception as e:  # noqa: BLE001
             errors.append(f"{sym}: {e}")
+    smart = cfg.get("smart")
+    if smart and smart.get("symbols"):
+        seen = {k[6:]: v for k, v in state.items() if k.startswith("smart:")}
+        found, errs = smart_alerts.scan(smart, seen)
+        for al in found:
+            state[f"smart:{al.key}"] = seen[al.key]
+            new.append(Alert(f"smart:{al.key}", al.symbol, smart_alerts.message(al)))
+        errors += errs
     if send:
         for al in new:
             notify(cfg, al.text)

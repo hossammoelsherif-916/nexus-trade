@@ -156,7 +156,7 @@ def test_alerts_dedup(tmp_path, monkeypatch):
     df = make_df(0.0, n=120, seed=9)
     df.iloc[-2, df.columns.get_loc("volume")] = 50.0
     monkeypatch.setattr(alerts, "get_candles", lambda a, tf: df)
-    cfg = dict(alerts.DEFAULT_CONFIG, symbols=["BTC"], setup_alerts=False)
+    cfg = dict(alerts.DEFAULT_CONFIG, symbols=["BTC"], setup_alerts=False, smart=None)
     first, _ = alerts.check_once(cfg, send=False)
     second, _ = alerts.check_once(cfg, send=False)
     assert first and not second
@@ -306,3 +306,65 @@ def test_view_modes_board_and_cloud(monkeypatch):
     assert cloud.check_password("s3cret") and not cloud.check_password("nope")
     monkeypatch.delenv("NEXUS_PASSWORD")
     assert cloud.check_password("")
+
+
+def _minute_df(prices):
+    idx = pd.date_range("2026-01-01", periods=len(prices), freq="min", tz="UTC")
+    p = np.array(prices, dtype=float)
+    return pd.DataFrame({"open": p, "high": p * 1.0005, "low": p * 0.9995, "close": p, "volume": 1.0}, index=idx)
+
+
+def test_smart_sharp_drop_and_pump():
+    from trade_agent import smart_alerts as sa
+    cfg = dict(sa.DEFAULTS)
+    drop = sa.detect_moves(_minute_df([100] * 30 + list(np.linspace(100, 97, 10))), "BTC", "BTC", cfg)
+    assert [a.kind for a in drop] == ["drop"] and drop[0].level == "danger"
+    assert "97" in drop[0].text and abs(drop[0].price - 97) < 1e-9
+    pump = sa.detect_moves(_minute_df([100] * 30 + list(np.linspace(100, 103, 10))), "SOL", "SOL", cfg)
+    assert [a.kind for a in pump] == ["pump"] and pump[0].level == "good"
+    calm = sa.detect_moves(_minute_df([100] * 30 + list(np.linspace(100, 100.5, 10))), "SOL", "SOL", cfg)
+    assert calm == []
+    # نزول حصل من ساعة (برا نافذة الـ 15 دقيقة) مش بيتحسب
+    old = sa.detect_moves(_minute_df([100] * 10 + [95] * 40), "BTC", "BTC", cfg)
+    assert old == []
+
+
+def test_smart_support_break_and_rsi():
+    from trade_agent import smart_alerts as sa
+    df = make_df(0.0, n=150, seed=4)
+    d = df.copy()
+    support, _ = __import__("trade_agent.indicators", fromlist=["x"]).support_resistance(
+        __import__("trade_agent.indicators", fromlist=["x"]).add_all(d).iloc[:-3])
+    price = support * 0.97
+    for i in (-1,):
+        d.iloc[i, d.columns.get_loc("close")] = price
+        d.iloc[i, d.columns.get_loc("low")] = price * 0.999
+    found = sa.detect_structure(d, "BTC", "BTC", price, dict(sa.DEFAULTS, kinds=["support"]))
+    assert [a.kind for a in found] == ["support"]
+    down = make_df(-0.01, n=200, seed=2)
+    found = sa.detect_structure(down, "ETH", "ETH", float(down["close"].iloc[-1]), dict(sa.DEFAULTS, kinds=["rsi", "sell"]))
+    kinds = {a.kind for a in found}
+    assert "sell" in kinds
+
+
+def test_smart_dedup_cooldown():
+    from trade_agent import smart_alerts as sa
+    al = sa.SmartAlert("BTC|drop|1", "drop", "BTC", "BTC", 1.0, "x")
+    seen = {}
+    assert sa.fresh([al], seen, now=1000) == [al]
+    assert sa.fresh([al], seen, now=1000 + 60) == []
+    assert sa.fresh([al], seen, now=1000 + 31 * 60) == [al]
+
+
+def test_smart_scan_and_message(monkeypatch):
+    from trade_agent import smart_alerts as sa
+    fast = _minute_df([100] * 30 + list(np.linspace(100, 96, 10)))
+    monkeypatch.setattr(sa, "get_candles", lambda a, tf: fast if tf == "1m" else make_df(0.0, n=150))
+    new, errs = sa.scan(dict(sa.DEFAULTS, symbols=["BTC", "GOLD"]), {})
+    assert not errs
+    assert {(a.symbol, a.kind) for a in new} >= {("BTC", "drop"), ("GOLD", "drop")}
+    msg = sa.message(new[0])
+    assert "السعر الحالي" in msg and new[0].symbol in msg
+    from trade_agent import notify_ui
+    d = new[0].as_dict() | {"time": "12:00", "at": 1.0}
+    assert "السعر الحالي" in notify_ui.banner_html([d]) and "BTC" in notify_ui.notifier_html([d])

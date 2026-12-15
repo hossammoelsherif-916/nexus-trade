@@ -11,6 +11,8 @@ import streamlit.components.v1 as components
 from trade_agent import alerts as alerts_mod
 from trade_agent import claude_brain
 from trade_agent import cloud
+from trade_agent import notify_ui
+from trade_agent import smart_alerts
 from trade_agent import pwa
 from trade_agent import updater
 from trade_agent.analyzer import analyze
@@ -63,10 +65,6 @@ def fmt(x: float) -> str:
     return f"{x:,.2f}" if x >= 1 else f"{x:.6g}"
 
 
-# الشاشة الرئيسية: نفس شكل النسخة الخفيفة بالظبط (لوجو، شريط أسعار، كل الأسواق، شارت لايف، تحليل Li)
-components.iframe(WEB_URL, height=1010, scrolling=True)
-st.markdown('<div class="nx-tools">🧰 أدوات Li المتقدمة: الشات، التحليل الكامل، الصفقات، الاختبار التاريخي والتنبيهات</div>',
-            unsafe_allow_html=True)
 
 
 def view_mode() -> str:
@@ -115,6 +113,74 @@ def update_banner():
 
 
 update_banner()
+
+
+# ---------------- التنبيهات الذكية (شغالة في الخلفية طول ما المنصة مفتوحة) ----------------
+
+def smart_cfg() -> dict:
+    """إعدادات التنبيهات الذكية. على الكمبيوتر بتتحفظ في alerts_config.json، أونلاين في رابط الصفحة."""
+    if "smart_cfg" not in st.session_state:
+        if cloud.CLOUD:
+            cfg = dict(smart_alerts.DEFAULTS)
+            qp = st.query_params.get("alerts")
+            if qp is not None:
+                cfg["symbols"] = [x for x in qp.split(",") if x]
+        else:
+            cfg = alerts_mod.load_config()["smart"]
+        st.session_state["smart_cfg"] = cfg
+    return st.session_state["smart_cfg"]
+
+
+def save_smart_cfg(cfg: dict) -> None:
+    st.session_state["smart_cfg"] = cfg
+    st.session_state.pop("smart_seen", None)
+    if cloud.CLOUD:
+        st.query_params["alerts"] = ",".join(cfg["symbols"])
+    else:
+        full = alerts_mod.load_config()
+        full["smart"] = cfg
+        alerts_mod.save_config(full)
+
+
+@st.fragment(run_every=60)
+def smart_watch():
+    """كل دقيقة: يفحص العملات اللي اخترتها، ولو فيه حاجة مهمة يطلّع بانر + toast + صوت + إشعار متصفح."""
+    cfg = smart_cfg()
+    feed = st.session_state.setdefault("smart_feed", [])
+    seen = st.session_state.setdefault("smart_seen", {})
+    if cfg.get("symbols") and cfg.get("kinds"):
+        new, _errors = smart_alerts.scan(cfg, seen)
+        now = datetime.now()
+        fresh = []
+        for al in new:
+            d = al.as_dict() | {"time": f"{now:%H:%M}", "at": now.timestamp()}
+            fresh.append(d)
+            st.toast(f"**{al.title} · {al.symbol}**\n\nالسعر الحالي {d['price_str']}\n\n{al.text}",
+                     icon="🚨" if al.level == "danger" else ("🎯" if al.level == "good" else "⚠️"))
+        feed[:0] = fresh
+        del feed[40:]
+        if fresh:
+            components.html(notify_ui.notifier_html(fresh, cfg.get("sound", True)), height=0)
+        st.session_state["smart_last"] = f"{now:%H:%M:%S}"
+    # البانر: تنبيهات آخر 30 دقيقة اللي لسه مقفلتهاش
+    cutoff = datetime.now().timestamp() - 30 * 60
+    hidden = st.session_state.setdefault("smart_hidden", 0.0)
+    recent = [x for x in feed if x["at"] >= max(cutoff, hidden)]
+    if recent:
+        st.markdown(notify_ui.banner_html(recent[:5]), unsafe_allow_html=True)
+        c1, c2 = st.columns([4, 1])
+        c1.caption(f"🔔 {len(recent)} تنبيه في آخر 30 دقيقة · كل التنبيهات في تاب 🔔 التنبيهات")
+        if c2.button("✔️ تمام شفتها", key="smart_dismiss", use_container_width=True):
+            st.session_state["smart_hidden"] = datetime.now().timestamp()
+            st.rerun(scope="fragment")
+
+
+smart_watch()
+
+# الشاشة الرئيسية: نفس شكل النسخة الخفيفة بالظبط (لوجو، شريط أسعار، كل الأسواق، شارت لايف، تحليل Li)
+components.iframe(WEB_URL, height=1010, scrolling=True)
+st.markdown('<div class="nx-tools">🧰 أدوات Li المتقدمة: الشات، التحليل الكامل، الصفقات، الاختبار التاريخي والتنبيهات</div>',
+            unsafe_allow_html=True)
 
 with st.expander("⚠️ تنبيه مهم قبل ما تبدأ"):
     st.warning(DISCLAIMER)
@@ -237,6 +303,58 @@ with tab_live:
         components.html(widget_html(live_sym, live_tf, height=780), height=790)
 
 with tab_alerts:
+    st.subheader("🚨 التنبيهات الذكية")
+    st.markdown(
+        "اختار العملات اللي بتتابعها، وLi هيفحصها **كل دقيقة** طول ما المنصة مفتوحة. "
+        "أول ما يحصل حاجة مهمة هيظهرلك **بانر أحمر** فوق + **إشعار على المتصفح** + **صوت**، "
+        "وفيه: العملة، نوع التنبيه، والسعر الحالي."
+    )
+    components.html(notify_ui.enable_html(), height=60)
+    scfg = smart_cfg()
+    with st.form("smart_form"):
+        options = list(dict.fromkeys(ALL_SYMBOLS + [x for x in scfg["symbols"] if x not in ALL_SYMBOLS]))
+        s_syms = st.multiselect("العملات اللي بتتابعها", options, default=scfg["symbols"], format_func=label)
+        s_extra = st.text_input("عملات تانية مش في القايمة (مفصولة بفاصلة)", placeholder="PEPE, SUI, ARB")
+        s_kinds = st.multiselect("نبهني على", list(smart_alerts.KINDS), default=scfg["kinds"],
+                                 format_func=lambda k: smart_alerts.KINDS[k])
+        k1, k2, k3 = st.columns(3)
+        s_pct = k1.number_input("الحركة الحادة (%)", 0.5, 20.0, float(scfg["drop_pct"]), 0.5,
+                                help="نزول أو طلوع بالنسبة دي أو أكتر يعتبر حركة حادة.")
+        s_min = k2.selectbox("خلال", [5, 10, 15, 30, 60], index=[5, 10, 15, 30, 60].index(int(scfg["drop_minutes"]))
+                             if int(scfg["drop_minutes"]) in [5, 10, 15, 30, 60] else 2, format_func=lambda m: f"{m} دقيقة")
+        s_tf = k3.selectbox("فريم الدعم/المقاومة/RSI/الصفقات", ["15m", "30m", "1h", "4h", "1d"],
+                            index=["15m", "30m", "1h", "4h", "1d"].index(scfg["structure_tf"])
+                            if scfg["structure_tf"] in ["15m", "30m", "1h", "4h", "1d"] else 2,
+                            format_func=lambda k: TIMEFRAMES[k])
+        k4, k5, k6 = st.columns(3)
+        s_atr = k4.number_input("قرب المقاومة: أقل من كام ATR", 0.5, 5.0, float(scfg["resistance_atr"]), 0.5)
+        s_conf = k5.slider("أقل ثقة لفرصة الصفقة", 50, 95, int(scfg["min_confidence"]), 5)
+        s_sound = k6.toggle("🔊 صوت مع التنبيه", value=bool(scfg.get("sound", True)))
+        s_saved = st.form_submit_button("💾 احفظ وابدأ المراقبة", type="primary")
+    if s_saved:
+        extra_syms = [x.strip().upper() for x in s_extra.split(",") if x.strip()]
+        bad = []
+        for x in extra_syms:
+            try:
+                smart_alerts.resolve(x)
+            except ValueError:
+                bad.append(x)
+        syms_all = list(dict.fromkeys(s_syms + [x for x in extra_syms if x not in bad]))
+        save_smart_cfg(scfg | {"symbols": syms_all, "kinds": s_kinds, "drop_pct": s_pct, "drop_minutes": s_min,
+                               "structure_tf": s_tf, "resistance_atr": s_atr, "min_confidence": s_conf,
+                               "sound": s_sound})
+        if bad:
+            st.warning("مفهمتش الرموز دي: " + "، ".join(bad))
+        st.success(f"✅ اتحفظ. Li بيراقب {len(syms_all)} عملة دلوقتي.")
+        st.rerun()
+    if cloud.CLOUD:
+        st.caption("💡 اختيارك بيتحفظ في رابط الصفحة. اعمل للصفحة Bookmark أو ثبّتها كتطبيق عشان يفضل محفوظ.")
+    st.caption(f"⏱️ آخر فحص: {st.session_state.get('smart_last', 'لسه')} · التنبيهات بتشتغل والمنصة مفتوحة (حتى لو التاب في الخلفية).")
+    feed = st.session_state.get("smart_feed", [])
+    if feed:
+        with st.expander(f"📜 سجل التنبيهات ({len(feed)})", expanded=True):
+            st.markdown(notify_ui.banner_html(feed), unsafe_allow_html=True)
+    st.divider()
     if cloud.CLOUD:
         st.subheader("🔔 تنبيهات الحركات الشاذة")
         st.info("التنبيهات (تليجرام/ntfy) بتشتغل من نسخة الكمبيوتر بس، عشان التوكنات بتاعتك متتحفظش على سيرفر عام. "
@@ -300,7 +418,8 @@ with tab_alerts:
                 st.success("مفيش حاجة شاذة جديدة دلوقتي.")
             for e in errs:
                 st.caption(f"تعذّر {e}")
-        st.info("عشان التنبيهات توصلك وإنت مش فاتح التطبيق: شغّل **run_alerts.bat** وسيبه شغال.")
+        st.info("عشان التنبيهات توصلك على الموبايل وإنت مش فاتح التطبيق: شغّل **run_alerts.bat** وسيبه شغال. "
+                "هيبعت التنبيهات الذكية اللي فوق كمان (نفس العملات) على تليجرام/ntfy.")
 
 with tab1:
     st.subheader("حلل أصل واحد")
