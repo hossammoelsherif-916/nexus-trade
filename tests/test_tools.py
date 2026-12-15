@@ -294,9 +294,9 @@ def test_view_modes_board_and_cloud(monkeypatch):
     from trade_agent.realtime import board_height, frame_height, market_board_html, realtime_html
 
     pro = realtime_html("BTC", "15m", mode="pro")
-    beg = realtime_html("BTC", "1m", mode="beginner")
+    beg = realtime_html("BTC", "1w", mode="beginner")
     assert "@depth20@100ms" in pro and '"mode": "pro"' in pro
-    assert '"mode": "beginner"' in beg and '"tf": "1h"' in beg  # المبتدئ مفيهوش فريم الدقيقة
+    assert '"mode": "beginner"' in beg and '"tf": "1h"' in beg  # المبتدئ مفيهوش فريم الأسبوع
     assert "fstream.binance.com/public/stream" in realtime_html("GOLD", "1h")
     assert frame_height(600, "beginner") < frame_height(600, "pro")
     b = market_board_html(["BTC", "GOLD", "BTC"])

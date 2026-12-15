@@ -29,7 +29,7 @@ HOSTS = {
 }
 
 INTERVALS = ["1m", "5m", "15m", "30m", "1h", "4h", "1d", "1w"]
-BEGINNER_INTERVALS = ["15m", "1h", "4h", "1d"]
+BEGINNER_INTERVALS = ["1m", "5m", "15m", "1h", "4h", "1d"]
 MODES = ("beginner", "pro")
 TF_AR = {"1m": "1د", "5m": "5د", "15m": "15د", "30m": "30د", "1h": "1س", "4h": "4س", "1d": "يوم", "1w": "أسبوع"}
 
@@ -111,12 +111,24 @@ html,body{margin:0;padding:0;background:#0B0E11;color:#EAECEF;font-family:'Segoe
 #tfs{display:flex;gap:2px;padding:6px 10px;background:#181A20;border:1px solid #2B3139;border-top:none;direction:ltr}
 #tfs button{background:none;border:none;color:#848E9C;font-size:13px;padding:4px 10px;border-radius:6px;cursor:pointer}
 #tfs button.a{color:#F0B90B;background:#2B3139}
+#tfs button.nx{margin-left:10px;font-weight:700;color:#5E6673;border:1px solid #2B3139}
+#tfs button.nx.on{color:#F0B90B;border-color:#F0B90B55}
+#nxc{position:absolute;top:34px;right:80px;z-index:6;width:250px;background:#181A20EE;border:1px solid #2B3139;border-radius:8px;padding:8px 10px;font-size:12px;direction:rtl;display:none;box-shadow:0 4px 18px #0008;line-height:1.5}
+#nxc.min{width:auto;padding:3px 9px;cursor:pointer}
+#nxc .h{display:flex;justify-content:space-between;font-size:14px} #nxc a{color:#848E9C;cursor:pointer;padding:0 4px;text-decoration:none}
+#nxc .sm,#nxf .sm{color:#848E9C;font-size:11px} #nxc table{width:100%;border-collapse:collapse;margin:4px 0} #nxc td{padding:1px 0} #nxc td+td{text-align:left;direction:ltr;color:#EAECEF}
+#nxc .mt{height:5px;background:#2B3139;border-radius:3px;margin:5px 0 2px;overflow:hidden} #nxc .mt i{display:block;height:100%}
+#nxc .ck{font-size:11px;color:#B7BDC6;border-top:1px solid #2B3139;padding-top:4px} #nxc .ck span{color:#5E6673}
+#nxc .tip{margin-top:6px;padding:6px;background:#0B0E11;border-radius:6px;color:#EAECEF}
+#nxf{position:absolute;top:44px;left:8px;z-index:7;width:220px;background:#181A20F5;border:1px solid #2B3139;border-radius:8px;padding:8px 10px;font-size:12px;direction:rtl;display:none}
+#nxf.open{display:block} #nxf label{display:block;margin:4px 0;cursor:pointer} #nxf input[type=range]{width:100%}
+@media (max-width:620px){#nxc{width:200px;right:70px;font-size:11px} #nxc .ck{display:none}}
 #note{margin-left:auto;font-size:11px;color:#5E6673;align-self:center}
-#c{position:relative;height:__H__px;border:1px solid #2B3139;border-top:none;overflow:hidden;direction:ltr}
+#c{position:relative;height:var(--H,__H__px);border:1px solid #2B3139;border-top:none;overflow:hidden;direction:ltr}
 #lg{position:absolute;top:6px;left:8px;z-index:4;font-size:11px;pointer-events:none;line-height:1.6}
 #lg span{margin-right:10px}
 #cd{position:absolute;right:62px;z-index:4;font-size:10px;padding:1px 5px;border-radius:3px;background:#2B3139;color:#EAECEF;pointer-events:none;display:none}
-#m{position:relative;height:__MH__px;border:1px solid #2B3139;border-top:none;border-radius:0 0 10px 10px;overflow:hidden;direction:ltr}
+#m{position:relative;height:var(--MH,__MH__px);border:1px solid #2B3139;border-top:none;border-radius:0 0 10px 10px;overflow:hidden;direction:ltr}
 #ml{position:absolute;top:4px;left:8px;z-index:4;font-size:11px;pointer-events:none}
 #price.fu{animation:fu .5s} #price.fd{animation:fd .5s}
 @keyframes fu{0%{background:#0ECB8133}100%{background:none}} @keyframes fd{0%{background:#F6465D33}100%{background:none}}
@@ -129,7 +141,7 @@ html,body{margin:0;padding:0;background:#0B0E11;color:#EAECEF;font-family:'Segoe
 <span class="st">أقل 24س<b id="lo">-</b></span><span class="st">حجم 24س<b id="vol">-</b></span>
 <span id="live"><i></i><span id="lt">بيتوصل…</span></span></div>
 <div id="tfs"></div>
-<div id="c"><div id="lg"></div><div id="cd"></div><div id="msg"></div></div>
+<div id="c"><div id="lg"></div><div id="nxc"></div><div id="nxf"></div><div id="cd"></div><div id="msg"></div></div>
 <div id="m"><div id="ml"></div></div>
 <div id="hint">…</div>
 </div>
@@ -149,7 +161,7 @@ if (!PRO) document.body.className = 'beginner';
 const OFF = -new Date().getTimezoneOffset()*60;  // نعرض الوقت بتوقيت جهازك
 const el = $('c');
 const chart = LightweightCharts.createChart(el, {
-  width: el.clientWidth, height: __H__,
+  width: el.clientWidth, height: el.clientHeight||__H__,
   layout:{background:{type:'solid',color:'#0B0E11'},textColor:'#848E9C',fontSize:12},
   grid:{vertLines:{color:'#1E2329'},horzLines:{color:'#1E2329'}},
   rightPriceScale:{borderColor:'#2B3139'}, timeScale:{borderColor:'#2B3139',timeVisible:true,secondsVisible:false},
@@ -157,7 +169,10 @@ const chart = LightweightCharts.createChart(el, {
 });
 const cs = chart.addCandlestickSeries({upColor:'__UP__',downColor:'__DOWN__',borderVisible:false,wickUpColor:'__UP__',wickDownColor:'__DOWN__'});
 const vs = chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:''});
-vs.priceScale().applyOptions({scaleMargins:{top:0.82,bottom:0}});
+vs.priceScale().applyOptions({scaleMargins:{top:0.80,bottom:0.035}});
+// NX Trend: شريط ملون تحت الشارت (أخضر = EMA 7 فوق EMA 25، أحمر = تحته)
+const nxs = chart.addHistogramSeries({priceScaleId:'nx',priceLineVisible:false,lastValueVisible:false,base:0});
+chart.priceScale('nx').applyOptions({scaleMargins:{top:0.972,bottom:0},visible:false});
 const EMA = PRO ? {7:'#F0B90B',25:'#E040FB',99:'#A855F7'}  // زي Binance: EMA 7/25/99
                 : {25:'#F0B90B', 99:'#A855F7'};               // المبتدئ: متوسط سريع ومتوسط طويل بس
 const es = {}; for (const n in EMA) es[n] = chart.addLineSeries({color:EMA[n],lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
@@ -167,7 +182,7 @@ function precise(p){ const d = p>=1000?2 : p>=1?4 : Math.min(12, Math.ceil(-Math
 for (const l of C.levels) cs.createPriceLine({price:l.price,color:l.color,lineWidth:1,lineStyle:l.style,axisLabelVisible:true,title:l.title});
 // لوحة MACD تحت الشارت (زي Binance) ومتزامنة معاه
 const mel=$('m');
-const mc = LightweightCharts.createChart(mel, {width:mel.clientWidth, height:__MH__,
+const mc = LightweightCharts.createChart(mel, {width:mel.clientWidth, height:mel.clientHeight||__MH__,
   layout:{background:{type:'solid',color:'#0B0E11'},textColor:'#848E9C',fontSize:11},
   grid:{vertLines:{color:'#1E2329'},horzLines:{color:'#1E2329'}},
   rightPriceScale:{borderColor:'#2B3139',minimumWidth:70}, timeScale:{visible:false}, crosshair:{mode:0},
@@ -194,7 +209,7 @@ function vol(b){ return {time:b.time, value:b.volume, color:(b.close>=b.open?'__
 function emaAll(){
   for (const n in EMA){ const k=2/(+n+1); let e=null; ema[n]=bars.map(b=>{ e = e===null? b.close : b.close*k + e*(1-k); return {time:b.time,value:e}; });
     es[n].setData(ema[n]); }
-  macdAll(); legend();
+  macdAll(); nxAll(); legend();
 }
 function macdAll(){
   const k12=2/13,k26=2/27,k9=2/10; let a=null,b=null,s=null;
@@ -211,14 +226,14 @@ function macdLast(){
 function legend(){
   const i=bars.length-1; if(i<0) return;
   if (!PRO){ hint(i); return; }
-  $('lg').innerHTML = Object.keys(EMA).map(n=>'<span style="color:'+EMA[n]+'">EMA('+n+'): '+fmt(ema[n][i].value)+'</span>').join('');
+  $('lg').innerHTML = Object.keys(EMA).map(n=>'<span style="color:'+EMA[n]+'">EMA('+n+'): '+fmt(ema[n][i].value)+'</span>').join('')+'<br>'+nxLegend();
   const m=macd[i]; if(m) $('ml').innerHTML='<span style="color:#F0B90B">DIF: '+m.d.toFixed(4)+'</span> &nbsp;<span style="color:#E040FB">DEA: '+m.s.toFixed(4)+'</span> &nbsp;<span class="'+(m.d-m.s>=0?'up':'down')+'">MACD: '+(m.d-m.s).toFixed(4)+'</span>';
 }
 // شرح بسيط للمبتدئ بيتحدث مع كل حركة
 let hintAt=0;
 function hint(i){
   const e25=ema[25][i].value, e99=ema[99][i].value, p=bars[i].close, prev=ema[25][Math.max(0,i-5)].value;
-  $('lg').innerHTML='<span style="color:#F0B90B">— المتوسط السريع: '+fmt(e25)+'</span><span style="color:#A855F7">— المتوسط الطويل: '+fmt(e99)+'</span>';
+  $('lg').innerHTML='<span style="color:#F0B90B">— المتوسط السريع: '+fmt(e25)+'</span><span style="color:#A855F7">— المتوسط الطويل: '+fmt(e99)+'</span><br>'+nxLegend();
   const now=Date.now(); if(now-hintAt<1000) return; hintAt=now;
   let t, c;
   if (p>e25 && e25>e99 && e25>=prev){ t='🟢 <b>الاتجاه طالع</b>: السعر فوق المتوسطين، والمتوسط السريع بيطلع.'; c='__UP__'; }
@@ -231,7 +246,114 @@ function hint(i){
 function emaLast(){
   for (const n in EMA){ const k=2/(+n+1), a=ema[n], i=bars.length-1, prev = i>0 ? a[i-1].value : bars[i].close;
     const p = {time:bars[i].time, value: bars[i].close*k + prev*(1-k)}; a[i]=p; es[n].update(p); }
-  macdLast(); legend();
+  macdLast(); nxLast(); legend();
+}
+// ===== مؤشرات NX (براند NEXUS) =====
+// NX Trend = تقاطع EMA 7/25 (الشريط تحت الشارت) · NX Signal = نفس درجة ثقة "تحليل Li" (0-100) لكل شمعة:
+// ★ ذهبي = إشارة شراء · ▼ أحمر = إشارة بيع · ● = "استعد" (الإشارة بتتكوّن وقربت تكتمل)
+const NXF = Object.assign({on:true,buy:true,sell:true,prep:true,trend:true,min:70}, JSON.parse(localStorage.getItem('nxf')||'{}'));
+const nxSave = () => localStorage.setItem('nxf', JSON.stringify(NXF));
+let nx7=[], nx25=[], nxSig=[], nxAt=0, nxN=0, nxPick=null;
+const NXC={buy:'#F0B90B', sell:'__DOWN__', pbuy:'#F0B90B', psell:'__DOWN__'};
+function nxBar(i){ return {time:bars[i].time,value:1,color:(nx7[i]>=nx25[i]?'__UP__':'__DOWN__')+(NXF.on&&NXF.trend?'':'00')}; }
+function nxAll(){
+  let a=null,b=null; nx7=[]; nx25=[];
+  for (const x of bars){ a=a===null?x.close:x.close*0.25+a*0.75; b=b===null?x.close:x.close*2/26+b*24/26; nx7.push(a); nx25.push(b); }
+  nxs.setData(bars.map((x,i)=>nxBar(i))); nxSignals();
+}
+function nxLast(){
+  const i=bars.length-1; if(i<1 || nx7.length<i){ nxAll(); return; }
+  const c=bars[i].close; nx7[i]=c*0.25+nx7[i-1]*0.75; nx25[i]=c*2/26+nx25[i-1]*24/26; nxs.update(nxBar(i));
+  const now=Date.now(); if(bars.length!==nxN || now-nxAt>3000) nxSignals();
+}
+function nxEma(v,n){ const k=2/(n+1); let e=null; return v.map(x=>e=e===null?x:x*k+e*(1-k)); }
+function nxWilder(v,n){ const o=new Array(v.length).fill(null); if(v.length<=n) return o; let a=0; for(let i=1;i<=n;i++) a+=v[i]; a/=n; o[n]=a;
+  for(let i=n+1;i<v.length;i++){ a=(a*(n-1)+v[i])/n; o[i]=a; } return o; }
+function nxScore(){
+  const c=bars.map(b=>b.close), h=bars.map(b=>b.high), l=bars.map(b=>b.low), v=bars.map(b=>b.volume), N=c.length;
+  const e20=nxEma(c,20), e50=nxEma(c,50), e200=nxEma(c,200);
+  const up=c.map((x,i)=>i?Math.max(x-c[i-1],0):0), dn=c.map((x,i)=>i?Math.max(c[i-1]-x,0):0);
+  const ag=nxWilder(up,14), al=nxWilder(dn,14);
+  const tr=c.map((x,i)=>i?Math.max(h[i]-l[i],Math.abs(h[i]-c[i-1]),Math.abs(l[i]-c[i-1])):h[i]-l[i]), at=nxWilder(tr,14);
+  const out=[], lo=NXF.min, pr=Math.max(40,NXF.min-20);
+  for (let n=35;n<N;n++){
+    const p=c[n], R=al[n]===0?100:100-100/(1+ag[n]/al[n]), T=at[n];
+    let sup=Infinity,res=-Infinity,va=0; for(let j=n-30;j<n;j++){ if(l[j]<sup) sup=l[j]; if(h[j]>res) res=h[j]; } for(let j=n-20;j<n;j++) va+=v[j]; va/=20;
+    const t= p>e50[n]&&e50[n]>e200[n]?'up':p<e50[n]&&e50[n]<e200[n]?'down':'side', vo=v[n-1]>va;
+    const B=[['الاتجاه العام طالع (فوق EMA 50 و200)',t==='up',25],['السعر فوق EMA 20',p>e20[n],15],['RSI صحي (40–65)',R>=40&&R<=65,15],
+             ['مش متشبّع شرا (RSI تحت 70)',R<70,10],['حجم أعلى من المتوسط',vo,10],['قريب من الدعم (أقل من 2 ATR)',p-sup<2*T,15],['فيه مساحة للمقاومة (أكتر من 2 ATR)',res-p>2*T,10]];
+    const S=[['الاتجاه العام نازل (تحت EMA 50 و200)',t==='down',25],['السعر تحت EMA 20',p<e20[n],15],['RSI ضعيف (35–60)',R>=35&&R<=60,15],
+             ['مش متشبّع بيع (RSI فوق 30)',R>30,10],['حجم أعلى من المتوسط',vo,10],['قريب من المقاومة (أقل من 2 ATR)',res-p<2*T,15],['فيه مساحة للدعم (أكتر من 2 ATR)',p-sup>2*T,10]];
+    const buy=B.reduce((s,x)=>s+(x[1]?x[2]:0),0), sell=S.reduce((s,x)=>s+(x[1]?x[2]:0),0);
+    let s=null, cf=Math.max(buy,sell);
+    if (t!=='down' && buy>=sell){ cf=buy; s = t==='up'&&buy>=lo ? 'buy' : buy>=pr ? 'pbuy' : null; }
+    else if (t!=='up'){ cf=sell; s = t==='down'&&sell>=lo ? 'sell' : sell>=pr ? 'psell' : null; }
+    out[n]={s,c:cf,buy,sell,t,p,R,T,sup,res,e20:e20[n],checks:(s==='sell'||s==='psell'||(t==='down'))?S:B};
+  }
+  return out;
+}
+function nxShow(x){ return x && x.s && NXF.on && ((x.s==='buy'&&NXF.buy)||(x.s==='sell'&&NXF.sell)||(x.s[0]==='p'&&NXF.prep&&NXF[x.s.slice(1)])); }
+function nxSignals(){
+  nxAt=Date.now(); nxN=bars.length;
+  if (bars.length<40){ cs.setMarkers([]); nxCard(); return; }
+  const sc=nxScore(); nxSig=sc; const mk=[];
+  for (let i=36;i<sc.length;i++){ const x=sc[i]; if(!nxShow(x)) continue; const pv=sc[i-1]&&sc[i-1].s;
+    if (pv===x.s || (x.s[0]==='p' && pv===x.s.slice(1))) continue;   // أول شمعة في الإشارة بس
+    if (x.s[0]==='p'){ const d=x.s.slice(1); let near=false;          // "استعد" مرة واحدة كل 12 شمعة عشان الشارت ميزحمش
+      for (let j=Math.max(36,i-12);j<i;j++){ const y=sc[j]; if(y&&y.s&&(y.s===x.s||y.s===d)){ near=true; break; } } if(near) continue; }
+    if (x.s==='buy') mk.push({time:bars[i].time,position:'belowBar',color:'#F0B90B',shape:'arrowUp',text:'★ NX '+x.c});
+    else if (x.s==='sell') mk.push({time:bars[i].time,position:'aboveBar',color:'__DOWN__',shape:'arrowDown',text:'▼ NX '+x.c});
+    else mk.push({time:bars[i].time,position:x.s==='pbuy'?'belowBar':'aboveBar',color:NXC[x.s]+'99',shape:'circle',size:0.6,text:'استعد'}); }
+  cs.setMarkers(mk); nxCard(); legend();
+}
+// كارت NX جنب السعر: الإشارة وعواملها (ليه ظهرت) + إمتى تستعد
+function nxCard(){
+  const box=$('nxc'); if(!box) return;
+  const i = nxPick!==null && nxSig[nxPick] ? nxPick : bars.length-1, x=nxSig[i];
+  if (!NXF.on || !x){ box.style.display='none'; return; }
+  box.style.display='block';
+  const ms=localStorage.getItem('nxmin');   // من غير إشارة أو في شارت صغير: الكارت بيبقى صغير لوحده
+  box.classList.toggle('min', ms==='1' || (ms!=='0' && nxPick===null && (!x.s || el.clientHeight<450)));
+  if (box.classList.contains('min')){ box.innerHTML='<b style="color:'+(x.s?NXC[x.s]:'#848E9C')+'">NX '+x.c+'</b>'; return; }
+  const T={buy:'★ إشارة شراء',sell:'▼ إشارة بيع',pbuy:'● استعد للشراء',psell:'● استعد للبيع'}[x.s]||'NX: مفيش إشارة',
+        col=x.s?NXC[x.s]:'#848E9C', tAr={up:'طالع ▲',down:'نازل ▼',side:'عرضي ↔'}[x.t];
+  let tip='';
+  if (x.s==='buy') tip='الإشارة اكتملت. لو هتدخل: وقف تحت '+fmt(Math.max(x.p-1.5*x.T,x.sup-0.3*x.T))+' وهدف أول '+fmt(x.p+2*(x.p-Math.max(x.p-1.5*x.T,x.sup-0.3*x.T)))+'.';
+  else if (x.s==='sell') tip='الاتجاه نازل بقوة. لو معاك منها: احمي مكسبك أو حط وقف فوق '+fmt(x.res)+'. (Spot: مفيش بيع على المكشوف)';
+  else if (x.s==='pbuy') tip='ابدأ استعد: الإشارة بتكتمل لو السعر قفل فوق '+fmt(Math.max(x.e20,x.p))+' والاتجاه فضل طالع. منطقة الشراء الأحسن قرب الدعم '+fmt(x.sup)+' → '+fmt(x.sup+2*x.T)+'.';
+  else if (x.s==='psell') tip='خلي بالك: لو السعر قفل تحت '+fmt(Math.min(x.e20,x.p))+' أو كسر '+fmt(x.sup)+' الإشارة تبقى بيع.';
+  else tip='مفيش فرصة واضحة. استنى لحد ما الثقة تقرب من '+NXF.min+'.';
+  box.innerHTML='<div class="h"><b style="color:'+col+'">'+T+'</b><span><a data-a="min" title="تصغير">–</a></span></div>'+
+    (nxPick!==null?'<div class="sm">شمعة '+new Date((bars[i].time-OFF)*1000).toLocaleString('en-GB',{hour12:false}).slice(0,17)+' · <a data-a="live">ارجع للحالي</a></div>':'')+
+    '<div class="mt"><i style="width:'+x.c+'%;background:'+col+'"></i></div><div class="sm"><b style="color:#EAECEF">'+x.c+'/100</b> · شراء '+x.buy+' · بيع '+x.sell+'</div>'+
+    '<table><tr><td>الاتجاه</td><td>'+tAr+'</td></tr><tr><td>NX Trend</td><td class="'+(nx7[i]>=nx25[i]?'up':'down')+'">'+(nx7[i]>=nx25[i]?'طالع':'نازل')+'</td></tr>'+
+    '<tr><td>RSI</td><td>'+x.R.toFixed(1)+'</td></tr><tr><td>دعم / مقاومة</td><td>'+fmt(x.sup)+' / '+fmt(x.res)+'</td></tr></table>'+
+    '<div class="ck">'+x.checks.map(c=>(c[1]?'✅ ':'❌ ')+c[0]+' <span>('+c[2]+')</span>').join('<br>')+'</div>'+
+    '<div class="tip">'+tip+'</div>';
+}
+// فلتر NX: تختار تشوف إيه
+function nxPanel(){
+  const f=$('nxf');
+  f.innerHTML='<b>فلتر NX</b>'+
+    [['on','إظهار مؤشرات NX'],['trend','NX Trend (الشريط الملون)'],['buy','★ إشارات الشراء'],['sell','▼ إشارات البيع'],['prep','● "استعد" قبل الإشارة']]
+      .map(([k,t])=>'<label><input type="checkbox" data-k="'+k+'"'+(NXF[k]?' checked':'')+'> '+t+'</label>').join('')+
+    '<label>أقل ثقة للإشارة: <b id="nxmv">'+NXF.min+'</b><input type="range" min="50" max="95" step="5" value="'+NXF.min+'" data-k="min"></label>'+
+    '<div class="sm">الفريم من الأزرار فوق الشارت. اضغط على أي إشارة في الشارت يظهرلك عواملها.</div>';
+}
+function nxBind(){
+  const f=$('nxf'), c=$('nxc');
+  f.onchange=e=>{ const k=e.target.dataset.k; if(!k) return; NXF[k]= k==='min' ? +e.target.value : e.target.checked; nxSave(); nxAll(); };
+  f.oninput=e=>{ if(e.target.dataset.k==='min') $('nxmv').textContent=e.target.value; };
+  c.onclick=e=>{ const a=e.target.dataset.a; if(a==='min'){ localStorage.setItem('nxmin','1'); nxCard(); } else if(a==='live'){ nxPick=null; nxCard(); }
+    else if(c.classList.contains('min')){ localStorage.setItem('nxmin','0'); nxCard(); } };
+  chart.subscribeClick(pa=>{ if(!pa || pa.time===undefined) return; const i=bars.findIndex(b=>b.time===pa.time);
+    if(i<0) return; const x=nxSig[i]; nxPick = x && x.s && i!==bars.length-1 ? i : null; nxCard(); });
+}
+function nxLegend(){
+  const i=bars.length-1; if(i<0||!nx7.length||!NXF.on) return '';
+  const t=nx7[i]>=nx25[i], s=nxSig[i];
+  return '<span style="color:'+(t?'__UP__':'__DOWN__')+'">NX Trend: '+(t?'طالع ▲':'نازل ▼')+'</span>'+
+    (s&&s.s?'<span style="color:'+NXC[s.s]+'">NX Signal: '+({buy:'★ شراء ',sell:'▼ بيع ',pbuy:'● استعد للشراء ',psell:'● استعد للبيع '}[s.s])+s.c+'/100</span>':'<span style="color:#5E6673">NX Signal: مفيش</span>');
 }
 function setPrice(p){
   const el=$('price'); el.textContent=fmt(p);
@@ -377,6 +499,9 @@ for (const i of C.intervals){ const b=document.createElement('button'); b.textCo
   if(i===tf) b.className='a';
   b.onclick=()=>{ tf=i; [...box.children].forEach(x=>{ if(x.dataset.i) x.className = x.dataset.i===tf?'a':''; }); load(); };
   box.appendChild(b); }
+const nb=document.createElement('button'); nb.className='nx on'; nb.textContent='⚙ NX'; nb.title='فلتر مؤشرات NX: اختار تشوف إيه';
+nb.onclick=()=>{ const f=$('nxf'); f.classList.toggle('open'); nb.className='nx'+(f.classList.contains('open')||NXF.on?' on':''); };
+box.appendChild(nb); nxPanel(); nxBind();
 const n=document.createElement('span'); n.id='note'; n.textContent='المصدر: '+C.note; box.appendChild(n);
 load();
 })();

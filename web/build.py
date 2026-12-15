@@ -42,6 +42,7 @@ def chart_html(height: int = 560) -> str:
   const mode=q.get('mode')==='beginner'?'beginner':'pro', iv=mode==='pro'?B.intervals:B.beginnerIntervals;
   let tf=q.get('tf')||'1h'; if(!iv.includes(tf)) tf=iv.includes('1h')?'1h':iv[0];
   let lv=[]; try{ lv=JSON.parse(q.get('lv')||'[]'); }catch(e){}
+  const hh=+q.get('h'); if(hh>=200){ const r=document.documentElement.style; r.setProperty('--H',hh+'px'); r.setProperty('--MH',Math.max(60,Math.round(hh/5))+'px'); }
   return {symbol:a.sym,title:a.title,market:a.market,tf,mode,hosts:B.hosts[a.market],levels:lv,intervals:iv,tfAr:B.tfAr,
     note:a.market==='futures'?'عقود Binance الدائمة كمصدر سعر لحظي':'Binance Spot'};
 })(%s)""" % json.dumps(base, ensure_ascii=False)

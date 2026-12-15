@@ -22,7 +22,7 @@ from .analyzer import analyze_df
 from .assets import default_watchlist, resolve
 from .data import clear_cache, get_candles
 from .setups import build_setup
-from . import smart_alerts
+from . import nx, smart_alerts
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = ROOT / "alerts_config.json"
@@ -44,6 +44,8 @@ DEFAULT_CONFIG = {
     "ntfy_topic": "",
     # التنبيهات الذكية (نزول/طلوع حاد، كسر دعم، بيع قوي، RSI، قرب مقاومة، فرصة صفقة)
     "smart": dict(smart_alerts.DEFAULTS),
+    # ماسح NX: بيلف على أكبر 100 عملة في Binance ويبعتلك على الفون أي فرصة شراء/بيع بثقة 70+
+    "nx": dict(nx.DEFAULTS),
 }
 
 
@@ -61,6 +63,7 @@ def load_config() -> dict:
     if CONFIG_PATH.exists():
         cfg.update(json.loads(CONFIG_PATH.read_text(encoding="utf-8")))
     cfg["smart"] = {**smart_alerts.DEFAULTS, **(cfg.get("smart") or {})}
+    cfg["nx"] = {**nx.DEFAULTS, **(cfg.get("nx") or {})}
     return cfg
 
 
@@ -173,6 +176,21 @@ def check_once(cfg: dict | None = None, send: bool = True) -> tuple[list[Alert],
         for al in smart_alerts.fresh(pfm.portfolio_alerts(pf, prices_for(list(pf["positions"]))), seen):
             state[f"smart:{al.key}"] = seen[al.key]
             new.append(Alert(f"smart:{al.key}", al.symbol, smart_alerts.message(al)))
+    # ماسح NX للسوق كله: إشارات شراء/بيع قوية (ثقة 70+) على أي عملة، مش بس اللي في قايمتك
+    nxc = cfg.get("nx") or {}
+    if nxc.get("enabled", True):
+        last = state.get("nx:last_scan", 0)
+        if time.time() - last >= 15 * 60:   # كل ربع ساعة كفاية (100 عملة)
+            state["nx:last_scan"] = time.time()
+            try:
+                signals, errs = nx.scan(nxc)
+                seen = {k[3:]: v for k, v in state.items() if k.startswith("nx:nx|")}
+                for s in nx.fresh(signals, seen, int(nxc.get("cooldown_min", 360))):
+                    state[f"nx:{s.key}"] = seen[s.key]
+                    new.append(Alert(f"nx:{s.key}", s.base, nx.message(s)))
+                errors += errs[:3]
+            except Exception as e:  # noqa: BLE001
+                errors.append(f"NX: {e}")
     if send:
         for al in new:
             notify(cfg, al.text)

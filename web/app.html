@@ -49,7 +49,15 @@ main{display:grid;grid-template-columns:250px 1fr 330px;gap:10px;padding:10px}
 .row .n{font-weight:700;unicode-bidi:isolate} .row .p{font-weight:700;transition:background .4s}
 .row .c{font-size:12px;min-width:62px;text-align:right}
 .fu{background:#0ECB8126} .fd{background:#F6465D26}
-#chart{width:100%;height:820px;border:0;display:block;background:var(--bg)}
+#chart,#grid iframe{width:100%;height:820px;border:0;display:block;background:var(--bg)}
+#grid{display:grid;gap:6px} .l2 #grid{grid-template-columns:1fr 1fr} .l4 #grid{grid-template-columns:1fr 1fr} .l4 #grid iframe{height:515px}
+.col{display:flex;flex-direction:column;gap:10px;min-width:0}
+#nxl{max-height:420px;overflow:auto} .nxr{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:7px 12px;border-bottom:1px solid #1E2329;cursor:pointer;font-size:13px}
+.nxr:hover{background:#1E2329} .nxr b{direction:ltr;unicode-bidi:isolate} .nxr .cf{font-weight:800;direction:ltr}
+.nxbar{display:flex;gap:6px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.nxbar button{background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:6px;padding:4px 8px;font:inherit;font-size:12px;cursor:pointer}
+.nxbar button.a{border-color:var(--gold);color:var(--gold)}
+#toast{position:fixed;bottom:18px;left:18px;z-index:50;max-width:340px;background:var(--panel);border:1px solid var(--gold);border-radius:10px;padding:10px 14px;box-shadow:0 6px 24px #000a;display:none;cursor:pointer;font-size:14px;line-height:1.6}
 #an{padding:12px;font-size:14px;line-height:1.7}
 .verdict{font-size:19px;font-weight:800;margin-bottom:6px}
 .big{font-size:26px;font-weight:900;direction:ltr;display:inline-block}
@@ -65,7 +73,7 @@ td{padding:5px 0;border-bottom:1px solid #1E2329} td:last-child{text-align:left;
 .muted{color:var(--muted);font-size:12px}
 footer{padding:10px 14px 30px;color:var(--muted);font-size:12px;text-align:center}
 .pro-only{} .beg .pro-only{display:none} .beg-only{display:none} .beg .beg-only{display:block}
-@media (max-width:1100px){main{grid-template-columns:1fr} #mk{height:430px} #chart{height:700px}}
+@media (max-width:1100px){main{grid-template-columns:1fr} #mk{height:430px} #chart{height:700px} .l2 #grid,.l4 #grid{grid-template-columns:1fr}}
 @media (max-width:520px){.brand .t{display:none} .brand .w b{font-size:18px;letter-spacing:4px}}
 </style></head>
 <body>
@@ -73,6 +81,7 @@ footer{padding:10px 14px 30px;color:var(--muted);font-size:12px;text-align:cente
   <a class="brand" href="./" title="Nexus Innovations">__LOGO__<span class="w"><b>NEXUS</b><i>INNOVATIONS</i></span><span class="t">TRADE</span></a>
   <div class="sp"></div>
   <div class="seg" id="tfs"></div>
+  <div class="seg" id="lays" title="عدد الشارتات"><button data-l="1">▢ 1</button><button data-l="2">◫ 2</button><button data-l="4">⊞ 4</button></div>
   <div class="seg" id="modes"><button data-m="pro">⚡ محترف</button><button data-m="beginner">🌱 مبتدئ</button></div>
 </header>
 <div id="tape"><div class="in" id="tapein"></div></div>
@@ -82,26 +91,45 @@ footer{padding:10px 14px 30px;color:var(--muted);font-size:12px;text-align:cente
     <input id="q" placeholder="🔍 دوّر على أي عملة… (مثلاً PEPE)" autocomplete="off">
     <div class="hd"><span>الزوج / الحجم</span><span>السعر</span><span>تغيّر 24س</span></div>
     <div id="mk"></div><div id="cnt"></div></section>
-  <section class="card"><iframe id="chart" title="chart"></iframe></section>
+  <section class="card"><div id="grid"><iframe id="chart" title="chart"></iframe></div></section>
+  <div class="col">
   <section class="card"><h3>تحليل Li <small id="upd">…</small></h3><div id="an">بحلل…</div></section>
-</main>
+  <section class="card"><h3>🔥 ماسح NX <small id="nxu">أقوى فرص السوق</small></h3>
+    <div class="nxbar"><button data-x="all" class="a">الكل</button><button data-x="buy">★ شراء</button><button data-x="sell">▼ بيع</button>
+      <span>ثقة ≥</span><select id="nxmin" style="background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px"><option>60</option><option selected>70</option><option>80</option></select>
+      <button id="nxn" title="إشعار على الجهاز ده لما تظهر فرصة قوية">🔔 إشعارات</button></div>
+    <div id="nxl"><div class="muted" style="padding:12px">بيمسح أكبر 40 عملة…</div></div>
+    <div class="muted" style="padding:8px 12px">📱 على الفون: الإشعارات بتوصل تليجرام من ماسح NX (الكمبيوتر أو GitLab كل ربع ساعة).</div></section>
+  </div>
+</main><div id="toast"></div>
 <footer>⚠️ أداة تحليل بس، مش نصيحة مالية ومبتنفذش أي صفقة. Spot بس، ومتخاطرش بفلوس محتاجها. الذهب والفضة والبترول من عقود Binance كمصدر سعر.</footer>
 <script>
 (function(){
 const C=__CFG__, $=id=>document.getElementById(id);
 const st=JSON.parse(localStorage.getItem('nexus')||'{}');
-let sym=st.sym||'BTC', tf=st.tf||'1h', mode=st.mode||'pro', capital=st.capital||1000, risk=st.risk||1;
-const save=()=>localStorage.setItem('nexus',JSON.stringify({sym,tf,mode,capital,risk,grp,fav}));
+let sym=st.sym||'BTC', tf=st.tf||'1h', mode=st.mode||'pro', capital=st.capital||1000, risk=st.risk||1, lay=st.lay||1;
+const save=()=>localStorage.setItem('nexus',JSON.stringify({sym,tf,mode,capital,risk,grp,fav,lay}));
 const A={}; C.assets.forEach(a=>A[a.key]=a);
 const fmt=x=>x>=1000?x.toLocaleString('en-US',{maximumFractionDigits:2}):x>=1?x.toFixed(x>=100?2:4):x.toPrecision(5);
-const TFS=['15m','1h','4h','1d'];
+const TFS=['1m','5m','15m','30m','1h','4h','1d'];
 
 // ===== أزرار الفريم والمستوى =====
 function drawTop(){
   $('tfs').innerHTML=TFS.map(t=>'<button data-t="'+t+'" class="'+(t===tf?'a':'')+'">'+C.tfAr[t]+'</button>').join('');
   [...$('modes').children].forEach(b=>b.className=b.dataset.m===mode?'a':'');
-  document.body.className = mode==='beginner'?'beg':'';
+  [...$('lays').children].forEach(b=>b.className=+b.dataset.l===lay?'a':'');
+  document.body.className = (mode==='beginner'?'beg ':'')+'l'+lay;
 }
+// ===== كذا شارت مع بعض: نفس العملة على فريمات مختلفة (وكل شارت تقدر تغيّر فريمه من جواه) =====
+function extras(){
+  const g=$('grid'); [...g.querySelectorAll('iframe.x')].forEach(f=>f.remove());
+  if (lay<2) return;
+  const others=['1m','5m','15m','1h','4h','1d'].filter(t=>t!==tf).slice(0,lay-1), h=lay===4?330:560;
+  const a=assetFor(sym);
+  for (const t of others){ const f=document.createElement('iframe'); f.className='x'; f.title='chart '+t;
+    f.src='chart.html?s='+encodeURIComponent(sym)+'&p='+a.sym+'&tf='+t+'&mode='+mode+'&h='+h; g.appendChild(f); }
+}
+$('lays').onclick=e=>{ const l=+e.target.dataset.l; if(l&&l!==lay){ lay=l; save(); drawTop(); select(sym,true); } };
 $('tfs').onclick=e=>{ const t=e.target.dataset.t; if(t&&t!==tf){ tf=t; save(); drawTop(); select(sym,true);} };
 $('modes').onclick=e=>{ const m=e.target.dataset.m; if(m&&m!==mode){ mode=m; save(); drawTop(); select(sym,true);} };
 
@@ -197,8 +225,9 @@ function analyze(k){
     ['فيه مساحة لحد المقاومة (أكتر من 2 ATR)', res-p>2*T, 10],
   ];
   const conf=checks.reduce((s,x)=>s+(x[1]?x[2]:0),0);
+  const sell=(trend==='down'?25:0)+(p<e20?15:0)+(R>=35&&R<=60?15:0)+(R>30?10:0)+(v[n-1]>vAvg?10:0)+(res-p<2*T?15:0)+(p-sup>2*T?10:0);
   const stop=Math.max(p-1.5*T, sup-0.3*T), r1=p-stop;
-  return {p,e20,e50,e200,R,T,sup,res,trend,checks,conf,entry:p,stop,t1:p+2*r1,t2:p+3*r1, chg:(p-o[n-24>0?n-24:0])/o[n-24>0?n-24:0]*100};
+  return {p,e20,e50,e200,R,T,sup,res,trend,checks,conf,sell,entry:p,stop,t1:p+2*r1,t2:p+3*r1, chg:(p-o[n-24>0?n-24:0])/o[n-24>0?n-24:0]*100};
 }
 function verdict(x){
   if (x.trend==='down') return ['🔴 ابعد دلوقتي','down','السعر في اتجاه نازل. Spot يعني بتكسب لما يطلع بس، فالأفضل تستنى.'];
@@ -238,16 +267,51 @@ async function run(first){
   try{ const x=analyze(await klines(a)); if(my!==gen) return; render(a,x);
     if(first){ const lv=[{price:x.sup,color:'__UP__',title:'دعم',style:2},{price:x.res,color:'__DOWN__',title:'مقاومة',style:2}];
       if(x.trend!=='down') lv.push({price:x.entry,color:'#F0B90B',title:'دخول',style:0},{price:x.stop,color:'__DOWN__',title:'وقف',style:0},{price:x.t1,color:'__UP__',title:'هدف 1',style:0});
-      $('chart').src='chart.html?s='+encodeURIComponent(sym)+'&p='+A[sym].sym+'&tf='+tf+'&mode='+mode+'&lv='+encodeURIComponent(JSON.stringify(lv.map(l=>({...l,price:+l.price.toPrecision(8)})))); }
+      $('chart').src='chart.html?s='+encodeURIComponent(sym)+'&p='+A[sym].sym+'&tf='+tf+'&mode='+mode+(lay===4?'&h=330':'')+'&lv='+encodeURIComponent(JSON.stringify(lv.map(l=>({...l,price:+l.price.toPrecision(8)})))); }
   }catch(e){ if(my!==gen) return; $('an').innerHTML='مش قادر أوصل لأسعار Binance دلوقتي. هجرب تاني لوحدي.'; if(first) $('chart').src='chart.html?s='+encodeURIComponent(sym)+'&p='+a.sym+'&tf='+tf+'&mode='+mode; }
 }
 function select(k,force){
   if(!assetFor(k)) return; if(k===sym && !force && $('chart').src) return;
   sym=k; save(); gen++;
   document.querySelectorAll('.row').forEach(r=>r.classList.toggle('sel',r.dataset.k===k));
-  $('an').textContent='بحلل…'; run(true);
+  $('an').textContent='بحلل…'; run(true); extras();
   clearInterval(timer); timer=setInterval(()=>run(false),20000);   // التحليل بيتحدث لوحده كل 20 ثانية
 }
+// ===== ماسح NX: بيلف على أكبر 40 عملة كل 3 دقايق ويطلعلك الفرص القوية (وإشعار على الجهاز) =====
+let nxF=localStorage.getItem('nx_f')||'all', nxMin=+(localStorage.getItem('nx_min')||70), nxRes=[], nxBusy=false;
+const nxSeen=JSON.parse(localStorage.getItem('nx_seen')||'{}');
+$('nxmin').value=String(nxMin);
+const nxBtns=()=>[...document.querySelectorAll('.nxbar [data-x]')].forEach(b=>b.className=b.dataset.x===nxF?'a':'');
+document.querySelector('.nxbar').onclick=e=>{ const x=e.target.dataset.x; if(x){ nxF=x; localStorage.setItem('nx_f',x); nxBtns(); nxDraw(); } };
+$('nxmin').onchange=e=>{ nxMin=+e.target.value; localStorage.setItem('nx_min',nxMin); nxDraw(); };
+const nxPerm=()=>{ const ok=window.Notification&&Notification.permission==='granted'; $('nxn').className=ok?'a':''; $('nxn').textContent=ok?'🔔 الإشعارات شغالة':'🔔 فعّل الإشعارات'; };
+$('nxn').onclick=()=>{ if(!window.Notification){ alertToast('المتصفح ده مبيدعمش الإشعارات. استخدم تليجرام.'); return; } Notification.requestPermission().then(nxPerm); };
+nxPerm(); nxBtns();
+function alertToast(h,k){ const t=$('toast'); t.innerHTML=h; t.style.display='block'; t.onclick=()=>{ t.style.display='none'; if(k) select(k); }; clearTimeout(t._t); t._t=setTimeout(()=>t.style.display='none',15000); }
+function nxDraw(){
+  const L=nxRes.filter(r=>r.c>=nxMin && (nxF==='all'||r.side===nxF));
+  $('nxl').innerHTML = L.length ? L.map(r=>'<div class="nxr" data-k="'+r.k+'"><span style="color:'+(r.side==='buy'?'#F0B90B':'var(--down)')+'">'+(r.side==='buy'?'★ شراء':'▼ بيع')+'</span>'+
+      '<span><b>'+r.k+'</b> <span class="muted">'+fmt(r.p)+'</span></span><span class="cf" style="color:'+(r.side==='buy'?'var(--up)':'var(--down)')+'">'+r.c+'/100</span></div>').join('')
+    : '<div class="muted" style="padding:12px">مفيش فرص بالفلتر ده دلوقتي ('+C.tfAr[tf]+'). عدم الدخول قرار برضه.</div>';
+}
+$('nxl').onclick=e=>{ const r=e.target.closest('.nxr'); if(r) select(r.dataset.k); };
+async function nxScan(){
+  if(nxBusy) return; const top=Object.values(M).filter(m=>m.quote==='USDT'&&!m.com&&m.qv>2e6).sort((a,b)=>b.qv-a.qv).slice(0,40);
+  if(top.length<10) return; nxBusy=true; const t0=tf, out=[];
+  for (const m of top){ try{ const x=analyze(await klines(assetFor(m.key)));
+      const side= x.trend==='up'&&x.conf>=60 ? 'buy' : x.trend==='down'&&x.sell>=60 ? 'sell' : null;
+      if(side) out.push({k:m.key,side,c:side==='buy'?x.conf:x.sell,p:x.p,x}); }catch(e){} }
+  nxBusy=false; if(t0!==tf) return; nxRes=out.sort((a,b)=>b.c-a.c); nxDraw();
+  $('nxu').textContent=C.tfAr[tf]+' · '+new Date().toLocaleTimeString('en-GB').slice(0,5);
+  const now=Date.now();
+  for (const r of nxRes){ if(r.c<70) continue; const key=r.k+'|'+tf+'|'+r.side; if(nxSeen[key]&&now-nxSeen[key]<6*36e5) continue; nxSeen[key]=now;
+    const title=(r.side==='buy'?'⭐ فرصة شراء محتملة':'🔻 إشارة بيع قوية')+' · '+r.k+'/USDT', body='الثقة '+r.c+'/100 · السعر '+fmt(r.p)+' · دعم '+fmt(r.x.sup)+' / مقاومة '+fmt(r.x.res);
+    alertToast('<b>'+title+'</b><br>'+body,r.k);
+    if(window.Notification&&Notification.permission==='granted'){ try{ const n=new Notification(title,{body,tag:key}); n.onclick=()=>{ window.focus(); select(r.k); }; }catch(e){} } }
+  localStorage.setItem('nx_seen',JSON.stringify(Object.fromEntries(Object.entries(nxSeen).filter(([k,v])=>now-v<2*864e5))));
+}
+setTimeout(nxScan,6000); setInterval(nxScan,180000);
+const _sel=$('tfs').onclick; $('tfs').onclick=e=>{ _sel(e); setTimeout(nxScan,500); };
 drawTop(); select(sym,true);
 })();
 </script></body></html>

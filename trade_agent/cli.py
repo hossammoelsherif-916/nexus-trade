@@ -4,6 +4,7 @@
     python -m trade_agent ideas
     python -m trade_agent setups --capital 500 --risk 1
     python -m trade_agent backtest GOLD BTC
+    python -m trade_agent --tf 1h scan        (ماسح NX: فرص شراء/بيع قوية في السوق كله)
 """
 
 import argparse
@@ -37,7 +38,24 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--min-confidence", type=int, default=65)
     al = sub.add_parser("alerts", help="تنبيهات الحركات الشاذة")
     al.add_argument("--once", action="store_true", help="افحص مرة واحدة بس")
+    sc = sub.add_parser("scan", help="ماسح NX: أقوى فرص الشراء/البيع في أكبر عملات Binance")
+    sc.add_argument("--top", type=int, default=100)
+    sc.add_argument("--min-confidence", type=int, default=70)
+    sc.add_argument("--send", action="store_true", help="ابعتها على تليجرام/ntfy من alerts_config.json")
     args = p.parse_args(argv)
+
+    if args.cmd == "scan":
+        from . import nx
+        signals, errors = nx.scan({"timeframes": [args.tf], "top": args.top, "min_confidence": args.min_confidence})
+        if not signals:
+            print("مفيش إشارات NX قوية دلوقتي. عدم الدخول قرار برضه.")
+        for x in signals:
+            print(nx.message(x), "\n" + "-" * 30)
+            if args.send:
+                from .alerts import load_config, notify
+                notify(load_config(), nx.message(x))
+        print(f"({len(errors)} عملة متعذرة)" if errors else "")
+        return 0
 
     if args.cmd == "alerts":
         from .alerts import check_once, run_forever
