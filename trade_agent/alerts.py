@@ -164,6 +164,15 @@ def check_once(cfg: dict | None = None, send: bool = True) -> tuple[list[Alert],
             state[f"smart:{al.key}"] = seen[al.key]
             new.append(Alert(f"smart:{al.key}", al.symbol, smart_alerts.message(al)))
         errors += errs
+    # مراكز المحفظة اللي مدير المحفظة سجلها (nexus_portfolio.json)
+    from . import portfolio as pfm
+    from .team import prices_for
+    pf = pfm.load()
+    if pf["positions"]:
+        seen = {k[6:]: v for k, v in state.items() if k.startswith("smart:")}
+        for al in smart_alerts.fresh(pfm.portfolio_alerts(pf, prices_for(list(pf["positions"]))), seen):
+            state[f"smart:{al.key}"] = seen[al.key]
+            new.append(Alert(f"smart:{al.key}", al.symbol, smart_alerts.message(al)))
     if send:
         for al in new:
             notify(cfg, al.text)

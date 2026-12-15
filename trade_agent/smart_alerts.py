@@ -50,10 +50,20 @@ DEFAULTS = {
     "sound": True,
 }
 
+# تنبيهات المحفظة (من portfolio.py): شغالة دايمًا على المراكز اللي مدير المحفظة سجلها
+PF_KINDS = {
+    "pf_stop": "🛑 محفظتك: ضرب وقف الخسارة",
+    "pf_near": "⚠️ محفظتك: قرب من وقف الخسارة",
+    "pf_target": "🏁 محفظتك: وصل الهدف",
+    "pf_loss": "📉 محفظتك: خسارة",
+    "pf_gain": "💰 محفظتك: مكسب",
+}
+
 # فترة الهدوء (بالدقايق) قبل ما نفس التنبيه يتكرر
-COOLDOWN_MIN = {"drop": 30, "pump": 30, "support": 240, "sell": 360, "rsi": 240, "resistance": 240, "setup": 360}
-DANGER = {"drop", "support", "sell"}
-GOOD = {"pump", "setup"}
+COOLDOWN_MIN = {"drop": 30, "pump": 30, "support": 240, "sell": 360, "rsi": 240, "resistance": 240, "setup": 360,
+                "pf_stop": 120, "pf_near": 120, "pf_target": 240, "pf_loss": 720, "pf_gain": 720}
+DANGER = {"drop", "support", "sell", "pf_stop", "pf_loss"}
+GOOD = {"pump", "setup", "pf_target", "pf_gain"}
 
 
 @dataclass
@@ -67,7 +77,7 @@ class SmartAlert:
 
     @property
     def title(self) -> str:
-        return KINDS[self.kind]
+        return KINDS.get(self.kind) or PF_KINDS[self.kind]
 
     @property
     def level(self) -> str:

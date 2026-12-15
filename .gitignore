@@ -8,5 +8,6 @@ alerts_config.json
 .alerts_state.json
 windows/nexus.ico
 nexus_secrets.json
+nexus_portfolio.json
 web/dist/
 static/*.png

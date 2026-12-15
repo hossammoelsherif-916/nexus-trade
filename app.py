@@ -1,5 +1,6 @@
 """الواجهة: افتحها بالأمر  streamlit run app.py"""
 
+import json
 from datetime import datetime
 from pathlib import Path
 
@@ -13,6 +14,8 @@ from trade_agent import claude_brain
 from trade_agent import cloud
 from trade_agent import notify_ui
 from trade_agent import smart_alerts
+from trade_agent import portfolio as pfm
+from trade_agent import team
 from trade_agent import pwa
 from trade_agent import updater
 from trade_agent.analyzer import analyze
@@ -142,14 +145,34 @@ def save_smart_cfg(cfg: dict) -> None:
         alerts_mod.save_config(full)
 
 
+# ---------------- المحفظة المشتركة (مدير المحفظة بيسجلها والفريق كله بيراقبها) ----------------
+
+def get_pf() -> dict:
+    """على الكمبيوتر: nexus_portfolio.json. أونلاين: في الجلسة بس (وتقدر تنزّلها وترفعها كملف)."""
+    if "pf" not in st.session_state:
+        st.session_state["pf"] = pfm.empty() if cloud.CLOUD else pfm.load()
+    return st.session_state["pf"]
+
+
+def save_pf(pf: dict) -> None:
+    st.session_state["pf"] = pf
+    if not cloud.CLOUD:
+        pfm.save(pf)
+
+
 @st.fragment(run_every=60)
 def smart_watch():
     """كل دقيقة: يفحص العملات اللي اخترتها، ولو فيه حاجة مهمة يطلّع بانر + toast + صوت + إشعار متصفح."""
     cfg = smart_cfg()
     feed = st.session_state.setdefault("smart_feed", [])
     seen = st.session_state.setdefault("smart_seen", {})
-    if cfg.get("symbols") and cfg.get("kinds"):
-        new, _errors = smart_alerts.scan(cfg, seen)
+    held = list(get_pf()["positions"])
+    if cfg.get("symbols") or held:
+        # العملات اللي اخترتها + كل اللي في محفظتك (الفريق بيراقبها لوحده)
+        scan_cfg = dict(cfg, symbols=list(dict.fromkeys(cfg.get("symbols", []) + held)))
+        new, _errors = smart_alerts.scan(scan_cfg, seen) if scan_cfg.get("kinds") else ([], [])
+        if held:
+            new += smart_alerts.fresh(pfm.portfolio_alerts(get_pf(), team.prices_for(held)), seen)
         now = datetime.now()
         fresh = []
         for al in new:
@@ -257,8 +280,8 @@ with st.sidebar:
 
 watch = default_watchlist() + [s.strip().upper() for s in extra.split(",") if s.strip()]
 
-tab0, tab_live, tab1, tab2, tab3, tab5, tab_alerts, tab4 = st.tabs(
-    ["🤖 Li", "📺 شارت لايف", "🔍 حلل أصل", "📈 السوق", "🎯 الصفقات", "📊 اختبار تاريخي", "🔔 التنبيهات", "📚 ازاي أستخدمها"]
+tab0, tab_team, tab_live, tab1, tab2, tab3, tab5, tab_alerts, tab4 = st.tabs(
+    ["🤖 Li", "🤝 الفريق", "📺 شارت لايف", "🔍 حلل أصل", "📈 السوق", "🎯 الصفقات", "📊 اختبار تاريخي", "🔔 التنبيهات", "📚 ازاي أستخدمها"]
 )
 
 with tab0:
@@ -288,6 +311,176 @@ with tab0:
     if len(st.session_state.chat) > 1 and st.button("🧹 امسح المحادثة"):
         del st.session_state["chat"]
         st.rerun()
+
+with tab_team:
+    pf = get_pf()
+    chat = pf.setdefault("chat", [])
+    brain = team.Brain(claude=use_claude, key=claude_key or None, ollama_model=llm)
+    cards = "".join(
+        f'<div class="nx-member"><div class="nx-m-emoji">{m.emoji}</div><div><b>{m.name}</b>'
+        f'<div class="nx-m-role">{m.role}</div></div></div>'
+        for m in (team.MEMBERS[i] for i in team.ORDER)
+    )
+    st.markdown(
+        """<style>
+        .nx-team{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:4px 0 10px}
+        .nx-member{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;
+          border:1px solid rgba(240,185,11,.25);background:rgba(240,185,11,.06)}
+        .nx-m-emoji{font-size:28px}.nx-m-role{font-size:12px;opacity:.75}
+        @media(max-width:800px){.nx-team{grid-template-columns:repeat(2,1fr)}}
+        </style>"""
+        + f'<div class="nx-team">{cards}</div>',
+        unsafe_allow_html=True,
+    )
+    if brain.smart:
+        st.caption(f"🧠 الفريق شغال بعقل {'Claude Opus' if brain.claude else 'Ollama'} + أرقام السوق الحقيقية من أدوات NEXUS.")
+    else:
+        st.caption("🧰 الفريق شغال بأدوات التحليل بس. حط مفتاح Claude من ⚙️ الإعدادات عشان يتكلموا ويتناقشوا زي البشر.")
+
+    col_chat, col_pf = st.columns([3, 2], gap="medium")
+
+    with col_pf:
+        @st.fragment(run_every=60)
+        def portfolio_panel():
+            pf = get_pf()
+            st.markdown("#### 📋 المحفظة المشتركة")
+            held = list(pf["positions"])
+            prices = team.prices_for(held) if held else {}
+            rows = pfm.rows(pf, prices)
+            if rows:
+                total = sum(r["value"] for r in rows)
+                pnl = sum(r["pnl"] for r in rows)
+                m1, m2, m3 = st.columns(3)
+                m1.metric("القيمة", f"{total:,.2f}$")
+                m2.metric("مفتوح", f"{pnl:+,.2f}$", f"{pnl / max(total - pnl, 1e-9) * 100:+.2f}%")
+                m3.metric("محقق", f"{pf.get('realized', 0.0):+,.2f}$")
+                df = pd.DataFrame([{
+                    "الأصل": r["symbol"], "الكمية": r["qty"], "المتوسط": r["avg"],
+                    "السعر": r["price"], "ربح %": round(r["pnl_pct"], 2), "الوزن %": round(r["weight"], 1),
+                    "وقف": r["stop"], "هدف": r["target"],
+                } for r in rows])
+                edited = st.data_editor(
+                    df, hide_index=True, use_container_width=True, key=f"pf_edit_{len(pf.get('history', []))}",
+                    disabled=["الأصل", "السعر", "ربح %", "الوزن %"],
+                    column_config={"ربح %": st.column_config.NumberColumn(format="%+.2f%%")},
+                )
+                changed = False
+                for _, row in edited.iterrows():
+                    p = pf["positions"].get(row["الأصل"])
+                    if not p:
+                        continue
+                    for col, key in (("الكمية", "qty"), ("المتوسط", "avg"), ("وقف", "stop"), ("هدف", "target")):
+                        v = row[col]
+                        if pd.notna(v) and float(v) > 0 and abs(float(v) - float(p.get(key) or 0)) > 1e-12:
+                            p[key] = float(v)
+                            if key in ("stop", "target"):
+                                p["auto_levels"] = False
+                            changed = True
+                if changed:
+                    save_pf(pf)
+                    st.toast("✅ مدير المحفظة حدّث الأرقام وبلّغ الفريق", icon="📋")
+                st.caption("الوقف والهدف بيتحسبوا لوحدهم من الدعم/المقاومة، وتقدر تعدلهم من الجدول. "
+                           "التنبيهات (🛑 وقف · ⚠️ قرب الوقف · 🏁 هدف · كل 5% مكسب/خسارة) شغالة طول ما المنصة مفتوحة.")
+            else:
+                st.info("المحفظة فاضية. اكتب في الشات مثلًا: **اشتريت 50 سولانا بسعر 180** "
+                        "أو سجّل من تحت.")
+            with st.expander("➕ سجّل شراء/بيع يدوي"):
+                with st.form("pf_manual", clear_on_submit=True):
+                    f1, f2 = st.columns(2)
+                    side = f1.radio("العملية", ["buy", "sell"], horizontal=True,
+                                    format_func=lambda x: "🟢 شراء" if x == "buy" else "🔴 بيع")
+                    sym = f2.text_input("الأصل", placeholder="SOL أو سولانا أو GOLD")
+                    f3, f4 = st.columns(2)
+                    qty = f3.number_input("الكمية", min_value=0.0, value=0.0, format="%.8g")
+                    price = f4.number_input("السعر (فاضي = سعر السوق)", min_value=0.0, value=0.0, format="%.8g")
+                    if st.form_submit_button("💾 سجّل", use_container_width=True) and sym.strip() and qty > 0:
+                        try:
+                            key = pfm.find_coin(pfm.normalize(sym)) or sym.strip().upper()
+                            px = price or team.price_now(key)
+                            if not px:
+                                raise ValueError("مش قادر أجيب سعر السوق، اكتب السعر")
+                            msg = pfm.record(pf, pfm.TradeCmd(side, key, qty, px), px)
+                            pf.setdefault("chat", []).append({"role": "assistant", "member": "manager",
+                                                              "content": f"✅ {msg}\n\n📣 بلّغت الفريق."})
+                            save_pf(pf)
+                            st.rerun()
+                        except ValueError as e:
+                            st.error(str(e))
+            if held:
+                with st.expander("🗑️ امسح مركز"):
+                    d1, d2 = st.columns([2, 1])
+                    gone = d1.selectbox("المركز", held, key="pf_del_sym", label_visibility="collapsed")
+                    if d2.button("امسح", use_container_width=True, key="pf_del"):
+                        pf["positions"].pop(gone, None)
+                        save_pf(pf)
+                        st.rerun()
+            if cloud.CLOUD:
+                with st.expander("💾 احفظ/استرجع المحفظة (أونلاين)"):
+                    st.caption("أونلاين المحفظة بتتمسح لو قفلت الصفحة. نزّلها ملف وارفعها تاني.")
+                    st.download_button("⬇️ نزّل المحفظة", json.dumps({k: v for k, v in pf.items() if k != "chat"},
+                                                                     ensure_ascii=False, indent=2),
+                                       "nexus_portfolio.json", "application/json", use_container_width=True)
+                    up = st.file_uploader("ارفع ملف محفظة", type="json", key="pf_up")
+                    if up is not None and st.button("استرجع", key="pf_restore"):
+                        data = json.loads(up.getvalue().decode("utf-8"))
+                        new = pfm.empty()
+                        new.update({k: data[k] for k in ("positions", "history", "realized") if k in data})
+                        new["chat"] = pf.get("chat", [])
+                        save_pf(new)
+                        st.rerun()
+
+        portfolio_panel()
+
+    with col_chat:
+        names = {team.ALL: "👥 الفريق كله", **{mid: f"{m.emoji} {m.name}" for mid, m in team.MEMBERS.items()}}
+        chosen = st.radio("بتكلم مين؟", [team.ALL] + team.ORDER, horizontal=True, key="team_to",
+                          format_func=names.get, label_visibility="collapsed")
+        q = st.columns(3)
+        preset = None
+        for col, txt in zip(q, ["السوق عامل إيه النهارده؟", "محفظتي عاملة إيه؟", "أشتري سولانا دلوقتي؟"]):
+            if col.button(txt, use_container_width=True, key=f"team_q_{txt}"):
+                preset = txt
+        box = st.container(height=640)
+        with box:
+            if not chat:
+                with st.chat_message("assistant", avatar="📋"):
+                    st.markdown(
+                        "**📋 مدير المحفظة**\n\nأهلًا يا HOSS 👋 إحنا فريقك: 🎯 محلل الصفقات، 🛡️ محلل المخاطر، "
+                        "💰 المستشار المالي، وأنا 📋 مدير المحفظة.\n\n"
+                        "- قولّي **اشتريت 50 سولانا بسعر 180** وأنا أسجلها وأبلّغ الكل، وهنراقبها وننبهك.\n"
+                        "- **بعت 20 SOL بـ 210** وأنا أحسبلك الربح.\n"
+                        "- اسأل الفريق كله أو اختار حد معين من فوق، أو ناديه باسمه: **يا محلل المخاطر السوق فيه خطر؟**"
+                    )
+            for m in chat:
+                if m["role"] == "user":
+                    with st.chat_message("user", avatar="🧑"):
+                        to = m.get("to", team.ALL)
+                        st.markdown(f"<span style='opacity:.6;font-size:12px'>← {names.get(to, '')}</span>\n\n{m['content']}",
+                                    unsafe_allow_html=True)
+                else:
+                    mem = team.MEMBERS.get(m.get("member"), team.MEMBERS["manager"])
+                    with st.chat_message("assistant", avatar=mem.emoji):
+                        st.markdown(f"**{mem.emoji} {mem.name}**\n\n{m['content']}")
+        prompt = st.chat_input("اكتب للفريق... (مثلًا: اشتريت 50 سولانا بسعر 180)", key="team_in") or preset
+        c1, c2 = st.columns([3, 1])
+        c1.caption("⚠️ الفريق بيحلل وبيقترح بس، ومش بينفذ صفقات. ده مش نصيحة مالية، والقرار قرارك.")
+        if chat and c2.button("🧹 امسح الشات", use_container_width=True, key="team_clear"):
+            pf["chat"] = []
+            save_pf(pf)
+            st.rerun()
+        if prompt:
+            history = list(chat)
+            chat.append({"role": "user", "content": prompt, "to": chosen})
+            with box:
+                with st.chat_message("user", avatar="🧑"):
+                    st.markdown(prompt)
+                with st.spinner("الفريق بيفكر ويراجع الأسعار..."):
+                    res = team.handle(prompt, chosen, history, pf, tf, capital, risk, brain)
+            for mid, txt in res.replies:
+                chat.append({"role": "assistant", "member": mid, "content": txt})
+            del chat[:-80]
+            save_pf(pf)
+            st.rerun()
 
 with tab_live:
     c1, c2 = st.columns([2, 1])
