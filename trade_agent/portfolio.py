@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import importlib
 import json
 import math
 import re
@@ -17,8 +18,15 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from . import smart_alerts as _sa
 from .assets import ALIASES
-from .smart_alerts import PF_KINDS, SmartAlert, fmt  # noqa: F401 - PF_KINDS للاستخدام من بره
+
+# بعد التحديث، Streamlit Cloud ساعات بيفضل شايل النسخة القديمة من smart_alerts في الذاكرة
+# (من غير تنبيهات المحفظة)، فبنحمّلها من جديد بدل ما المنصة توقع بـ ImportError.
+if not hasattr(_sa, "PF_KINDS"):
+    importlib.reload(_sa)
+
+SmartAlert, fmt = _sa.SmartAlert, _sa.fmt
 
 ROOT = Path(__file__).resolve().parent.parent
 PATH = ROOT / "nexus_portfolio.json"
