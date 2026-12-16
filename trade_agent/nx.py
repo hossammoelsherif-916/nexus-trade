@@ -282,8 +282,11 @@ def top_symbols(tickers: list[dict], top: int = 100, min_volume: float = 2_000_0
         if not s.endswith(QUOTE) or len(s) <= len(QUOTE):
             continue
         base = s[:-len(QUOTE)]
-        if base in SKIP or base.endswith(("UP", "DOWN", "BULL", "BEAR")):
+        if base in SKIP or base.endswith(("UP", "DOWN", "BULL", "BEAR")) or not base.isascii():
             continue
+        last = float(t.get("lastPrice") or 0)
+        if 0.97 < last < 1.03 and abs(float(t.get("priceChangePercent") or 0)) < 1:
+            continue   # عملة مستقرة (سعرها ثابت حوالين 1$): ملهاش إشارات حقيقية
         qv = float(t.get("quoteVolume") or 0)
         if qv < min_volume or (t.get("closeTime") and now - float(t["closeTime"]) > 3 * 3600_000):
             continue
@@ -394,7 +397,13 @@ def main() -> int:
     seen.update({f"smart:{k}": v for k, v in wseen.items()})
     errors += werr
     from .smart_alerts import short as sa_short
-    lines += [(sa_short(a), a.level) for a in alerts]
+    # عملة واحدة = رسالة واحدة في المرة (الأهم بس)، عشان ميرغيش
+    rank = {"setup": 0, "sell": 0, "support": 1, "drop": 2, "pump": 2, "resistance": 3, "rsi": 4}
+    best = {}
+    for a in alerts:
+        if a.symbol not in best or rank.get(a.kind, 9) < rank.get(best[a.symbol].kind, 9):
+            best[a.symbol] = a
+    lines += [(sa_short(a), a.level) for a in best.values()]
     if errors:
         print("أخطاء:", "; ".join(errors[:5]))
     for text, level in lines:

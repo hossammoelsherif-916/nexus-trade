@@ -58,7 +58,9 @@ def test_check_threshold():
 def test_top_symbols_filters():
     t = [{"symbol": "BTCUSDT", "quoteVolume": "9e9"}, {"symbol": "USDCUSDT", "quoteVolume": "9e9"},
          {"symbol": "ETHBTC", "quoteVolume": "9e9"}, {"symbol": "TINYUSDT", "quoteVolume": "10"},
-         {"symbol": "BTCUPUSDT", "quoteVolume": "9e9"}, {"symbol": "EDENUSDT", "quoteVolume": "6e7", "priceChangePercent": "-59"}]
+         {"symbol": "BTCUPUSDT", "quoteVolume": "9e9"}, {"symbol": "EDENUSDT", "quoteVolume": "6e7", "priceChangePercent": "-59"},
+         {"symbol": "RWUSDUSDT", "quoteVolume": "9e9", "lastPrice": "1.0002", "priceChangePercent": "0.01"},
+         {"symbol": "币安人生USDT", "quoteVolume": "9e9"}]
     out = nx.top_symbols(t, 10, 1e6)
     assert [x["base"] for x in out] == ["BTC", "EDEN"] and out[1]["chg"] == -59
 
@@ -137,13 +139,17 @@ def test_main_phone_run(monkeypatch, tmp_path):
     monkeypatch.setenv("NX_WATCH", "BTC")
     sigs = [nx.NxSignal(f"C{i}USDT", f"C{i}", "1h", "buy", nx.score(rows(0.004))) for i in range(8)]
     monkeypatch.setattr(nx, "scan", lambda cfg: (sigs, []))
-    monkeypatch.setattr(nx, "watch", lambda syms, seen, tf="1h": ([], []))
+    from trade_agent import smart_alerts as sa
+    many = [sa.SmartAlert(f"BTC|{k}", k, "BTC", "BTC", 1.0, "x", "d") for k in ("resistance", "support", "sell")]
+    monkeypatch.setattr(nx, "watch", lambda syms, seen, tf="1h": (many, []))
     monkeypatch.setattr(alerts, "telegram_chat_id", lambda tok: "42")
     sent = []
     monkeypatch.setattr(alerts, "notify", lambda cfg, text, level="warn", short=False: sent.append((cfg["telegram_chat_id"], text)))
     assert nx.main() == 0
     assert sent[0][0] == "42" and "متوصل" in sent[0][1]
-    assert len(sent) == 1 + 5 and all(t.startswith("★ C") for _, t in sent[1:])
+    assert len(sent) == 1 + 5 + 1 and all(t.startswith("★ C") for _, t in sent[1:6])
+    assert sent[-1][1].startswith("▼ BTC")      # عملة واحدة = رسالة واحدة (الأهم)
     sent.clear()
+    monkeypatch.setattr(nx, "watch", lambda syms, seen, tf="1h": ([], []))
     nx.main()
     assert sent == []      # الـ Chat ID اتحفظ، ومفيش تكرار
