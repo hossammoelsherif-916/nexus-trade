@@ -124,12 +124,12 @@ def _setups_reply(symbols: list[str] | None, tf: str, capital: float, risk: floa
         if errors:
             msg += "\n\nمقدرتش أجيب: " + "، ".join(e.split(":")[0] for e in errors)
         return Reply(msg)
-    lines = [f"لقيت **{len(setups)}** صفقة (محسوبة على {capital:,.0f}$ وخسارة قصوى {risk}%):", ""]
+    lines = [f"لقيت **{len(setups)}** صفقة:", ""]
     for s in setups[:5]:
         lines += [
             f"**{s.analysis.symbol}** · {s.kind} · ثقة **{s.confidence}/100**",
             f"دخول {_fmt(s.entry)} · وقف {_fmt(s.stop)} (-{s.stop_pct:.1f}%) · هدف1 {_fmt(s.target1)} · هدف2 {_fmt(s.target2)}",
-            f"الكمية: {s.quantity:.6g} (≈{s.position_value:,.0f}$) · لو الوقف ضرب هتخسر ≈{s.risk_amount:,.2f}$",
+            f"العائد/المخاطرة 1 : {s.rr:.1f}",
             "",
         ]
     lines.append("⚠️ نفذ بنفسك على منصتك، وحط وقف الخسارة دايمًا.")

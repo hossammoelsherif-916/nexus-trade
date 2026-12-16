@@ -58,9 +58,9 @@ MEMBERS: dict[str, Member] = {
         "حذّر بوضوح لو فيه خطر، وقول إيه السعر اللي لو كسره يبقى لازم يتصرف.",
     ),
     "advisor": Member(
-        "advisor", "المستشار المالي", "💰", "توزيع المحفظة وحجم الصفقة",
+        "advisor", "المستشار المالي", "💰", "توزيع المحفظة والتنويع",
         "إنت 💰 المستشار المالي. شغلتك إدارة الفلوس: توزيع المحفظة ونسبة كل أصل، التركيز الزيادة، "
-        "حجم الصفقة المناسب (مخاطرة 1% من رأس المال في الصفقة)، قد إيه يفضل كاش، وتأمين المكسب. "
+        "قاعدة المخاطرة (1-2% من الفلوس في الصفقة)، قد إيه يفضل كاش، وتأمين المكسب. متفترضش رأس مال معين. "
         "اديله خطوة عملية واحدة أو اتنين يعملهم دلوقتي.",
     ),
     "manager": Member(
@@ -149,7 +149,7 @@ def _a_line(a: Analysis) -> str:
 def context_text(pf: dict, data: dict, capital: float, risk_pct: float) -> str:
     lines = ["البيانات الحقيقية (من أدوات NEXUS دلوقتي):", "", "محفظة HOSS:",
              pfm.summary_text(pf, data["prices"]),
-             f"رأس المال المعلن: {fmt(capital)}$، أقصى مخاطرة في الصفقة {risk_pct}%.", "", "التحليل:"]
+             "", "التحليل (حر، مش مربوط برأس مال معين):"]
     for a in data["analysis"].values():
         if a:
             lines.append(_a_line(a))
@@ -158,7 +158,7 @@ def context_text(pf: dict, data: dict, capital: float, risk_pct: float) -> str:
             lines.append(f"  حكم أداة الأفكار: {idea.verdict} ({idea.reason})")
             if s:
                 lines.append(f"  صفقة شراء ({s.kind}) بثقة {s.confidence}/100: دخول {fmt(s.entry)}، وقف {fmt(s.stop)}، "
-                             f"هدف1 {fmt(s.target1)}، هدف2 {fmt(s.target2)}، R:R 1:{s.rr:.1f}، كمية مقترحة {s.quantity:.6g}.")
+                             f"هدف1 {fmt(s.target1)}، هدف2 {fmt(s.target2)}، R:R 1:{s.rr:.1f}.")
     for key, label in (("btc_1d", "يومي"), ("btc_4h", "4 ساعات")):
         a = data.get(key)
         if a:
@@ -236,35 +236,29 @@ def _risk_rule(pf: dict, data: dict, capital: float, risk_pct: float) -> str:
     return "\n".join(out)
 
 
-def _advisor_rule(pf: dict, data: dict, capital: float, risk_pct: float) -> str:
+def _advisor_rule(pf: dict, data: dict, capital: float = 0, risk_pct: float = 1.0) -> str:
+    """توزيع المحفظة من أرقامها هي بس (من غير رأس مال متحدد في الإعدادات)."""
     rs = pfm.rows(pf, data["prices"])
     invested = sum(r["value"] for r in rs)
     out = []
-    if rs and invested > capital:
-        out.append(f"**محفظتك {fmt(invested)}$** وده أكبر من رأس المال المكتوب في ⚙️ الإعدادات ({fmt(capital)}$). "
-                   "عدّل رأس المال هناك عشان أحسبلك حجم الصفقات والكاش صح.")
-        capital = invested
-    elif rs:
-        out.append(f"**المستثمر {fmt(invested)}$ من رأس مال {fmt(capital)}$** "
-                   f"({invested / capital * 100:.0f}%)، والكاش تقريبًا {max(capital - invested, 0):,.0f}$.")
     if rs:
+        out.append(f"**محفظتك {fmt(invested)}$ موزعة على {len(rs)} أصل.**")
         for r in rs:
-            out.append(f"- {r['symbol']}: {r['weight']:.0f}% من المحفظة" + (" ⚠️ تركيز عالي، متزودش فيها" if r["weight"] > 40 and len(rs) > 1 else ""))
+            out.append(f"- {r['symbol']}: {r['weight']:.0f}% من المحفظة"
+                       + (" ⚠️ تركيز عالي، متزودش فيها" if r["weight"] > 40 and len(rs) > 1 else ""))
         if len(rs) == 1:
             out.append("- كل فلوسك في أصل واحد. التنويع على 3-5 أصول بيقلل الصدمة.")
-        if invested > capital * 0.8 and invested < capital:
-            out.append("- خلي 20% على الأقل كاش عشان تلحق الفرص والنزول.")
+        out.append("- خلي جزء كاش (حوالي 20%) عشان تلحق الفرص والنزول.")
     else:
-        out.append("المحفظة فاضية. قبل أي شراء: حدد رأس المال في الإعدادات، ومتخاطرش بأكتر من 1-2% في الصفقة.")
-    risk_amt = capital * risk_pct / 100
-    out.append(f"- أقصى خسارة مقبولة في الصفقة الواحدة: **{risk_amt:,.0f}$** ({risk_pct}%).")
+        out.append("المحفظة فاضية. قبل أي شراء: حدد سعر الخروج قبل ما تدخل، ومتخاطرش بأكتر من 1-2% من فلوسك في الصفقة.")
     for sym in data["mentioned"]:
         if sym in pf["positions"]:
             continue
         a = data["analysis"].get(sym)
-        s = build_setup(a, capital, risk_pct) if a else None
+        s = build_setup(a, capital or 1000, risk_pct) if a else None
         if s:
-            out.append(f"- لو هتدخل {sym}: الكمية المناسبة حوالي **{s.quantity:.6g}** (≈{s.position_value:,.0f}$) بوقف {fmt(s.stop)}.")
+            out.append(f"- لو هتدخل {sym}: خروج عند {fmt(s.stop)} (-{s.stop_pct:.1f}%)، يعني لو عايز تخاطر بـ 1% "
+                       f"بس، خلي الصفقة حوالي **{min(1 / max(s.stop_pct, 0.01) * 100, 100):.0f}%** من فلوسك.")
     return "\n".join(out)
 
 

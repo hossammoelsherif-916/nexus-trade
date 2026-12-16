@@ -368,3 +368,5 @@ def test_smart_scan_and_message(monkeypatch):
     from trade_agent import notify_ui
     d = new[0].as_dict() | {"time": "12:00", "at": 1.0}
     assert "السعر الحالي" in notify_ui.banner_html([d]) and "BTC" in notify_ui.notifier_html([d])
+    bell = notify_ui.bell_html([d])
+    assert "NXBell" in bell and '"symbol": "BTC"' in bell and bell.count("</script>") == 1
