@@ -42,6 +42,8 @@ DEFAULT_CONFIG = {
     "telegram_token": "",
     "telegram_chat_id": "",
     "ntfy_topic": "",
+    # قرارات بس (★ شراء / ▼ بيع / استنى) في سطر واحد، من غير "حجم غير طبيعي" وكلام كتير
+    "decisions_only": True,
     # التنبيهات الذكية (نزول/طلوع حاد، كسر دعم، بيع قوي، RSI، قرب مقاومة، فرصة صفقة)
     "smart": dict(smart_alerts.DEFAULTS),
     # ماسح NX: بيلف على أكبر 100 عملة في Binance ويبعتلك على الفون أي فرصة شراء/بيع بثقة 70+
@@ -54,6 +56,7 @@ class Alert:
     key: str      # عشان منبعتش نفس التنبيه مرتين
     symbol: str
     text: str
+    level: str = "warn"   # danger / warn / good (بيحدد أولوية الإشعار على الفون)
 
 
 # ---------------- الإعدادات ----------------
@@ -139,7 +142,8 @@ def check_once(cfg: dict | None = None, send: bool = True) -> tuple[list[Alert],
     state = _load_state()
     clear_cache()
     new, errors = [], []
-    for sym in cfg["symbols"]:
+    # التنبيهات القديمة (حجم/RSI/شمعة كبيرة) مش قرارات: لو decisions_only بنكتفي بالذكية وNX تحت
+    for sym in [] if cfg.get("decisions_only", True) else cfg["symbols"]:
         try:
             asset = resolve(sym)
             found = detect(get_candles(asset, cfg["timeframe"]), asset.key, asset.name_ar, cfg)
@@ -150,8 +154,8 @@ def check_once(cfg: dict | None = None, send: bool = True) -> tuple[list[Alert],
                     day = str(a.candles.index[-1])[:10]
                     found.append(Alert(
                         f"{asset.key}|setup|{day}", asset.key,
-                        f"🎯 صفقة جديدة على {asset.name_ar} ({s.kind}) بثقة {s.confidence}/100: "
-                        f"دخول {_fmt(s.entry)} · وقف {_fmt(s.stop)} · هدف {_fmt(s.target1)}",
+                        f"★ {asset.key} — وقت شراء (ثقة {s.confidence}) | {_fmt(s.entry)} · "
+                        f"بيع عند {_fmt(s.target1)} · اخرج تحت {_fmt(s.stop)}",
                     ))
             for al in found:
                 if al.key not in state:
@@ -165,7 +169,7 @@ def check_once(cfg: dict | None = None, send: bool = True) -> tuple[list[Alert],
         found, errs = smart_alerts.scan(smart, seen)
         for al in found:
             state[f"smart:{al.key}"] = seen[al.key]
-            new.append(Alert(f"smart:{al.key}", al.symbol, smart_alerts.message(al)))
+            new.append(Alert(f"smart:{al.key}", al.symbol, smart_alerts.short(al), al.level))
         errors += errs
     # مراكز المحفظة اللي مدير المحفظة سجلها (nexus_portfolio.json)
     from . import portfolio as pfm
@@ -175,7 +179,7 @@ def check_once(cfg: dict | None = None, send: bool = True) -> tuple[list[Alert],
         seen = {k[6:]: v for k, v in state.items() if k.startswith("smart:")}
         for al in smart_alerts.fresh(pfm.portfolio_alerts(pf, prices_for(list(pf["positions"]))), seen):
             state[f"smart:{al.key}"] = seen[al.key]
-            new.append(Alert(f"smart:{al.key}", al.symbol, smart_alerts.message(al)))
+            new.append(Alert(f"smart:{al.key}", al.symbol, smart_alerts.short(al), al.level))
     # ماسح NX للسوق كله: إشارات شراء/بيع قوية (ثقة 70+) على أي عملة، مش بس اللي في قايمتك
     nxc = cfg.get("nx") or {}
     if nxc.get("enabled", True):
@@ -187,13 +191,16 @@ def check_once(cfg: dict | None = None, send: bool = True) -> tuple[list[Alert],
                 seen = {k[3:]: v for k, v in state.items() if k.startswith("nx:nx|")}
                 for s in nx.fresh(signals, seen, int(nxc.get("cooldown_min", 360))):
                     state[f"nx:{s.key}"] = seen[s.key]
-                    new.append(Alert(f"nx:{s.key}", s.base, nx.message(s)))
+                    new.append(Alert(f"nx:{s.key}", s.base, nx.short(s), "good" if s.side == "buy" else "danger"))
                 errors += errs[:3]
             except Exception as e:  # noqa: BLE001
                 errors.append(f"NX: {e}")
     if send:
         for al in new:
-            notify(cfg, al.text)
+            try:
+                notify(cfg, al.text, level=al.level, short=True)
+            except Exception as e:  # noqa: BLE001
+                errors.append(f"الإرسال: {e}")
     _save_state(state)
     return new, errors
 
@@ -206,17 +213,24 @@ def _post(url: str, data: bytes, headers: dict | None = None) -> None:
         r.read()
 
 
-def notify(cfg: dict, text: str) -> list[str]:
-    """يبعت التنبيه على كل القنوات المتظبطة. بيرجع أسماء القنوات اللي اتبعت عليها."""
-    msg = f"🤖 Li · NEXUS_TRADE\n{text}\n\n(تنبيه آلي، مش نصيحة مالية)"
+def notify(cfg: dict, text: str, level: str = "warn", short: bool = False) -> list[str]:
+    """يبعت التنبيه على كل القنوات المتظبطة (بإشعار وصوت على الفون). بيرجع أسماء القنوات اللي اتبعت عليها.
+
+    short=True: الرسالة زي ما هي (قرار في سطر واحد)، من غير مقدمة ولا ذيل.
+    """
+    msg = text if short else f"NEXUS_TRADE\n{text}\n\n(تنبيه آلي، مش نصيحة مالية)"
     sent = []
     if cfg.get("telegram_token") and cfg.get("telegram_chat_id"):
         url = f"https://api.telegram.org/bot{cfg['telegram_token']}/sendMessage"
-        _post(url, urllib.parse.urlencode({"chat_id": cfg["telegram_chat_id"], "text": msg}).encode())
+        # disable_notification=false: الرسالة بترن وتطلع إشعار على الفون زي أي شات
+        _post(url, urllib.parse.urlencode({"chat_id": cfg["telegram_chat_id"], "text": msg,
+                                           "disable_notification": "false"}).encode())
         sent.append("telegram")
     if cfg.get("ntfy_topic"):
+        prio = {"danger": "5", "good": "4"}.get(level, "4")
         _post(f"https://ntfy.sh/{urllib.parse.quote(cfg['ntfy_topic'])}", msg.encode("utf-8"),
-              {"Title": "NEXUS_TRADE Alert"})
+              {"Title": "NEXUS_TRADE", "Priority": prio,
+               "Tags": {"danger": "red_circle", "good": "star"}.get(level, "bell")})
         sent.append("ntfy")
     return sent
 

@@ -99,7 +99,7 @@ footer{padding:10px 14px 30px;color:var(--muted);font-size:12px;text-align:cente
       <span>ثقة ≥</span><select id="nxmin" style="background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px"><option>60</option><option selected>70</option><option>80</option></select>
       <button id="nxn" title="إشعار على الجهاز ده لما تظهر فرصة قوية">🔔 إشعارات</button></div>
     <div id="nxl"><div class="muted" style="padding:12px">بيمسح أكبر 40 عملة…</div></div>
-    <div class="muted" style="padding:8px 12px">📱 على الفون: الإشعارات بتوصل تليجرام من ماسح NX (الكمبيوتر أو GitLab كل ربع ساعة).</div></section>
+    <div class="muted" style="padding:8px 12px">📱 على الفون: بوت تليجرام NEXUS_TRADE بيبعتلك قرار في سطر (★ شراء / ▼ بيع) كل 10 دقايق والمنصة مقفولة. الخطوات في تاب 🔔 التنبيهات.</div></section>
   </div>
 </main><div id="toast"></div>
 <footer>⚠️ أداة تحليل بس، مش نصيحة مالية ومبتنفذش أي صفقة. Spot بس، ومتخاطرش بفلوس محتاجها. الذهب والفضة والبترول من عقود Binance كمصدر سعر.</footer>
@@ -230,8 +230,8 @@ function analyze(k){
   return {p,e20,e50,e200,R,T,sup,res,trend,checks,conf,sell,entry:p,stop,t1:p+2*r1,t2:p+3*r1, chg:(p-o[n-24>0?n-24:0])/o[n-24>0?n-24:0]*100};
 }
 function verdict(x){
-  if (x.trend==='down') return ['🔴 ابعد دلوقتي','down','السعر في اتجاه نازل. Spot يعني بتكسب لما يطلع بس، فالأفضل تستنى.'];
-  if (x.conf>=65 && x.trend==='up') return ['🟢 فرصة شراء محتملة','up','أغلب الفلاتر عدّت. لو دخلت، التزم بالوقف والكمية اللي تحت.'];
+  if (x.trend==='down') return ['🔴 لو معاك: فكّر تبيع · لو مش معاك: استنى','down','السعر في اتجاه نازل. متشتريش دلوقتي، ولو معاك منها ده وقت بيع (أو بيع جزء).'];
+  if (x.conf>=65 && x.trend==='up') return ['🟢 وقت شراء','up','أغلب الفلاتر عدّت. لو عايز تشتري ادخل، بالكمية اللي تحت.'];
   return ['🟡 استنى','','الصورة مش واضحة كفاية. استنى لحد ما الثقة تعدّي 65.'];
 }
 function render(a,x){
@@ -252,11 +252,11 @@ function render(a,x){
       '<tr><td>دعم / مقاومة</td><td>'+fmt(x.sup)+' / '+fmt(x.res)+'</td></tr></table>'+
       '<div style="margin-top:8px">'+x.checks.map(c=>'<div class="chk">'+(c[1]?'✅':'❌')+' '+c[0]+' <span class="muted">('+c[2]+')</span></div>').join('')+'</div></div>'+
     (x.trend!=='down' ? '<div class="box"><b>🎯 خطة الصفقة (لو قررت تدخل)</b><table>'+
-      '<tr><td>الدخول</td><td>'+fmt(x.entry)+'</td></tr><tr><td class="down">وقف الخسارة</td><td class="down">'+fmt(x.stop)+'</td></tr>'+
-      '<tr><td class="up">الهدف 1 (2R)</td><td class="up">'+fmt(x.t1)+'</td></tr><tr><td class="up">الهدف 2 (3R)</td><td class="up">'+fmt(x.t2)+'</td></tr>'+
-      '<tr><td>الكمية المقترحة</td><td>'+fmt(qty)+'</td></tr><tr><td>لو الوقف ضرب هتخسر</td><td>'+(capital*risk/100).toFixed(2)+'$</td></tr></table>'+
+      '<tr><td>اشتري حوالي</td><td>'+fmt(x.entry)+'</td></tr><tr><td class="down">بيع واخرج لو نزل تحت</td><td class="down">'+fmt(x.stop)+'</td></tr>'+
+      '<tr><td class="up">بيع نص الكمية عند</td><td class="up">'+fmt(x.t1)+'</td></tr><tr><td class="up">بيع الباقي عند</td><td class="up">'+fmt(x.t2)+'</td></tr>'+
+      '<tr><td>الكمية المقترحة</td><td>'+fmt(qty)+'</td></tr><tr><td>لو خرجت تحت السعر ده هتخسر</td><td>'+(capital*risk/100).toFixed(2)+'$</td></tr></table>'+
       '<div class="in2"><label>رأس المال $<input id="cap" type="number" value="'+capital+'"></label><label>المخاطرة %<input id="rk" type="number" step="0.5" value="'+risk+'"></label></div>'+
-      '<div class="muted" style="margin-top:6px">لما يوصل الهدف 1: بيع نص الكمية وحرّك الوقف لسعر الدخول.</div></div>' : '');
+      '<div class="muted" style="margin-top:6px">لما يوصل أول هدف: بيع النص، ولو رجع لسعر شرايك بيع الباقي.</div></div>' : '');
   const cap=$('cap'), rk=$('rk');
   if(cap){ cap.onchange=()=>{ capital=+cap.value||1000; save(); render(a,x); }; rk.onchange=()=>{ risk=Math.min(5,Math.max(0.1,+rk.value||1)); save(); render(a,x); }; }
   $('upd').textContent='⚡ آخر تحديث '+new Date().toLocaleTimeString('en-GB');
@@ -266,7 +266,7 @@ async function run(first){
   const my=gen, a=assetFor(sym);
   try{ const x=analyze(await klines(a)); if(my!==gen) return; render(a,x);
     if(first){ const lv=[{price:x.sup,color:'__UP__',title:'دعم',style:2},{price:x.res,color:'__DOWN__',title:'مقاومة',style:2}];
-      if(x.trend!=='down') lv.push({price:x.entry,color:'#F0B90B',title:'دخول',style:0},{price:x.stop,color:'__DOWN__',title:'وقف',style:0},{price:x.t1,color:'__UP__',title:'هدف 1',style:0});
+      if(x.trend!=='down') lv.push({price:x.entry,color:'#F0B90B',title:'شراء',style:0},{price:x.stop,color:'__DOWN__',title:'خروج',style:0},{price:x.t1,color:'__UP__',title:'هدف 1',style:0});
       $('chart').src='chart.html?s='+encodeURIComponent(sym)+'&p='+A[sym].sym+'&tf='+tf+'&mode='+mode+(lay===4?'&h=330':'')+'&lv='+encodeURIComponent(JSON.stringify(lv.map(l=>({...l,price:+l.price.toPrecision(8)})))); }
   }catch(e){ if(my!==gen) return; $('an').innerHTML='مش قادر أوصل لأسعار Binance دلوقتي. هجرب تاني لوحدي.'; if(first) $('chart').src='chart.html?s='+encodeURIComponent(sym)+'&p='+a.sym+'&tf='+tf+'&mode='+mode; }
 }
@@ -305,7 +305,7 @@ async function nxScan(){
   $('nxu').textContent=C.tfAr[tf]+' · '+new Date().toLocaleTimeString('en-GB').slice(0,5);
   const now=Date.now();
   for (const r of nxRes){ if(r.c<70) continue; const key=r.k+'|'+tf+'|'+r.side; if(nxSeen[key]&&now-nxSeen[key]<6*36e5) continue; nxSeen[key]=now;
-    const title=(r.side==='buy'?'⭐ فرصة شراء محتملة':'🔻 إشارة بيع قوية')+' · '+r.k+'/USDT', body='الثقة '+r.c+'/100 · السعر '+fmt(r.p)+' · دعم '+fmt(r.x.sup)+' / مقاومة '+fmt(r.x.res);
+    const title=(r.side==='buy'?'★ '+r.k+' — وقت شراء':'▼ '+r.k+' — لو معاك بيع · لو مش معاك استنى')+' (NX '+r.c+')', body='السعر '+fmt(r.p)+' · قوة الإشارة '+r.c+'/100';
     alertToast('<b>'+title+'</b><br>'+body,r.k);
     if(window.Notification&&Notification.permission==='granted'){ try{ const n=new Notification(title,{body,tag:key}); n.onclick=()=>{ window.focus(); select(r.k); }; }catch(e){} } }
   localStorage.setItem('nx_seen',JSON.stringify(Object.fromEntries(Object.entries(nxSeen).filter(([k,v])=>now-v<2*864e5))));

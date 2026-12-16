@@ -264,19 +264,25 @@ def portfolio_alerts(pf: dict, prices: dict[str, float]) -> list[SmartAlert]:
         hold = f"(معاك {q(p['qty'])} بمتوسط {fmt(avg)}، {pct:+.2f}%)"
         if stop and px <= stop:
             out.append(SmartAlert(f"{sym}|pf_stop|{fmt(stop)}", "pf_stop", sym, name, px,
-                                  f"{sym} نزل تحت وقف الخسارة بتاعك {fmt(stop)} {hold}. "
-                                  "فريق المخاطر بيقولك: الالتزام بالوقف بيحمي فلوسك، متستناش يرجع."))
+                                  f"{sym} نزل تحت سعر الخروج بتاعك {fmt(stop)} {hold}. "
+                                  "👉 القرار: بيع. الالتزام بسعر الخروج بيحمي فلوسك، متستناش يرجع.",
+                                  "نزل تحت سعر الخروج — بيع"))
         elif stop and px <= stop * 1.015:
             out.append(SmartAlert(f"{sym}|pf_near|{fmt(stop)}", "pf_near", sym, name, px,
-                                  f"{sym} قرب جدًا من وقف الخسارة {fmt(stop)} {hold}. جهّز قرارك."))
+                                  f"{sym} قرب جدًا من سعر الخروج {fmt(stop)} {hold}. 👉 جهّز قرار البيع لو نزل تحته.",
+                                  f"قرب من سعر الخروج {fmt(stop)} — جهّز البيع"))
         if target and px >= target:
             out.append(SmartAlert(f"{sym}|pf_target|{fmt(target)}", "pf_target", sym, name, px,
-                                  f"{sym} وصل الهدف {fmt(target)} {hold}. فكّر تبيع جزء وتأمّن الباقي برفع الوقف لسعر الدخول."))
+                                  f"{sym} وصل الهدف {fmt(target)} {hold}. 👉 بيع جزء (مثلاً النص) وخلّي الباقي، "
+                                  "ولو رجع لسعر شرايك بيع الباقي.",
+                                  "وصل الهدف — بيع جزء"))
         tier = int(math.floor(abs(pct) / STEP_PCT))
         if tier >= 1 and pct < 0 and not (stop and px <= stop):
             out.append(SmartAlert(f"{sym}|pf_loss|{tier}", "pf_loss", sym, name, px,
-                                  f"{sym} نازل {pct:.2f}% عن سعر شرايك {hold}. راجع الوقف ومتزودش عشوائي."))
+                                  f"{sym} نازل {pct:.2f}% عن سعر شرايك {hold}. 👉 متشتريش تاني عشوائي، ولو نزل تحت سعر الخروج بيع.",
+                                  f"خسران {pct:.1f}% — متزودش، استنى"))
         elif tier >= 1 and pct > 0 and not (target and px >= target):
             out.append(SmartAlert(f"{sym}|pf_gain|{tier}", "pf_gain", sym, name, px,
-                                  f"{sym} كسبان {pct:+.2f}% {hold}. ممكن ترفع الوقف عشان متخسرش المكسب."))
+                                  f"{sym} كسبان {pct:+.2f}% {hold}. 👉 ممكن تبيع جزء وتاخد مكسبك.",
+                                  f"كسبان {pct:+.1f}% — ممكن تبيع جزء"))
     return out

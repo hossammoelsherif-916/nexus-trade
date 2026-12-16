@@ -74,8 +74,8 @@ def levels_from(a, setup=None) -> list[dict]:
     ]
     if setup is not None:
         lv += [
-            {"price": setup.entry, "color": "#F0B90B", "title": "دخول", "style": 0},
-            {"price": setup.stop, "color": DOWN, "title": "وقف", "style": 0},
+            {"price": setup.entry, "color": "#F0B90B", "title": "شراء", "style": 0},
+            {"price": setup.stop, "color": DOWN, "title": "خروج", "style": 0},
             {"price": setup.target1, "color": UP, "title": "هدف 1", "style": 0},
             {"price": setup.target2, "color": UP, "title": "هدف 2", "style": 1},
         ]
@@ -113,8 +113,13 @@ html,body{margin:0;padding:0;background:#0B0E11;color:#EAECEF;font-family:'Segoe
 #tfs button.a{color:#F0B90B;background:#2B3139}
 #tfs button.nx{margin-left:10px;font-weight:700;color:#5E6673;border:1px solid #2B3139}
 #tfs button.nx.on{color:#F0B90B;border-color:#F0B90B55}
-#nxc{position:absolute;top:34px;right:80px;z-index:6;width:250px;background:#181A20EE;border:1px solid #2B3139;border-radius:8px;padding:8px 10px;font-size:12px;direction:rtl;display:none;box-shadow:0 4px 18px #0008;line-height:1.5}
-#nxc.min{width:auto;padding:3px 9px;cursor:pointer}
+#tfs button.nxq{margin-left:4px;font-weight:800;color:#F0B90B;border:1px solid #F0B90B55;border-radius:50%;width:26px;height:26px;padding:0}
+#nxc{position:absolute;top:64px;left:8px;z-index:6;width:250px;touch-action:none;background:#181A20EE;border:1px solid #2B3139;border-radius:8px;padding:8px 10px;font-size:12px;direction:rtl;display:none;box-shadow:0 4px 18px #0008;line-height:1.5}
+#nxc.min{width:auto;padding:3px 9px;cursor:grab} #nxc.drag{opacity:.85;cursor:grabbing;box-shadow:0 6px 24px #000c}
+#nxc .grip{display:block;text-align:center;color:#5E6673;font-size:11px;letter-spacing:2px;margin:-4px -6px 4px;padding:3px 0;border-bottom:1px solid #2B3139;cursor:grab;user-select:none;-webkit-user-select:none}
+#nxh{position:absolute;top:44px;left:8px;z-index:8;width:280px;max-width:calc(100% - 90px);background:#181A20F8;border:1px solid #F0B90B66;border-radius:8px;padding:10px 12px;font-size:12px;line-height:1.7;direction:rtl;display:none;color:#EAECEF;box-shadow:0 6px 24px #000a}
+#nxh.open{display:block} #nxh b{color:#F0B90B} #nxh .x{float:left;color:#848E9C;cursor:pointer;font-size:14px} #nxh .r{display:flex;gap:6px;margin:3px 0}
+#nxt{position:absolute;z-index:9;max-width:230px;background:#0B0E11F2;border:1px solid #2B3139;border-radius:8px;padding:6px 9px;font-size:12px;line-height:1.55;direction:rtl;color:#EAECEF;pointer-events:none;display:none;box-shadow:0 4px 14px #000a}
 #nxc .h{display:flex;justify-content:space-between;font-size:14px} #nxc a{color:#848E9C;cursor:pointer;padding:0 4px;text-decoration:none}
 #nxc .sm,#nxf .sm{color:#848E9C;font-size:11px} #nxc table{width:100%;border-collapse:collapse;margin:4px 0} #nxc td{padding:1px 0} #nxc td+td{text-align:left;direction:ltr;color:#EAECEF}
 #nxc .mt{height:5px;background:#2B3139;border-radius:3px;margin:5px 0 2px;overflow:hidden} #nxc .mt i{display:block;height:100%}
@@ -122,7 +127,7 @@ html,body{margin:0;padding:0;background:#0B0E11;color:#EAECEF;font-family:'Segoe
 #nxc .tip{margin-top:6px;padding:6px;background:#0B0E11;border-radius:6px;color:#EAECEF}
 #nxf{position:absolute;top:44px;left:8px;z-index:7;width:220px;background:#181A20F5;border:1px solid #2B3139;border-radius:8px;padding:8px 10px;font-size:12px;direction:rtl;display:none}
 #nxf.open{display:block} #nxf label{display:block;margin:4px 0;cursor:pointer} #nxf input[type=range]{width:100%}
-@media (max-width:620px){#nxc{width:200px;right:70px;font-size:11px} #nxc .ck{display:none}}
+@media (max-width:620px){#nxc{width:200px;font-size:11px} #nxc .ck{display:none}}
 #note{margin-left:auto;font-size:11px;color:#5E6673;align-self:center}
 #c{position:relative;height:var(--H,__H__px);border:1px solid #2B3139;border-top:none;overflow:hidden;direction:ltr}
 #lg{position:absolute;top:6px;left:8px;z-index:4;font-size:11px;pointer-events:none;line-height:1.6}
@@ -141,7 +146,7 @@ html,body{margin:0;padding:0;background:#0B0E11;color:#EAECEF;font-family:'Segoe
 <span class="st">أقل 24س<b id="lo">-</b></span><span class="st">حجم 24س<b id="vol">-</b></span>
 <span id="live"><i></i><span id="lt">بيتوصل…</span></span></div>
 <div id="tfs"></div>
-<div id="c"><div id="lg"></div><div id="nxc"></div><div id="nxf"></div><div id="cd"></div><div id="msg"></div></div>
+<div id="c"><div id="lg"></div><div id="nxc"></div><div id="nxf"></div><div id="nxh"></div><div id="nxt"></div><div id="cd"></div><div id="msg"></div></div>
 <div id="m"><div id="ml"></div></div>
 <div id="hint">…</div>
 </div>
@@ -241,7 +246,7 @@ function hint(i){
   else { t='🟡 <b>السوق محتار</b>: مفيش اتجاه واضح. استنى لحد ما السعر يثبت فوق الخط الأصفر.'; c='#F0B90B'; }
   const tfA=C.tfAr[tf]||tf;
   $('hint').style.borderRight='4px solid '+c;
-  $('hint').innerHTML=t+'<br><span style="color:#848E9C;font-size:12px">كل شمعة = '+tfA+'. الخضرا: السعر قفل أعلى من ما فتح، والحمرا: قفل أقل. الخطوط الملونة = الدخول والوقف والأهداف لو فيه صفقة.</span>';
+  $('hint').innerHTML=t+'<br><span style="color:#848E9C;font-size:12px">كل شمعة = '+tfA+'. الخضرا: السعر قفل أعلى من ما فتح، والحمرا: قفل أقل. الخطوط الملونة = سعر الشراء والخروج والأهداف لو فيه صفقة. ★ NX = وقت شراء محتمل، ▼ NX = لو معاك بيع.</span>';
 }
 function emaLast(){
   for (const n in EMA){ const k=2/(+n+1), a=ema[n], i=bars.length-1, prev = i>0 ? a[i-1].value : bars[i].close;
@@ -304,6 +309,7 @@ function nxSignals(){
     if (x.s==='buy') mk.push({time:bars[i].time,position:'belowBar',color:'#F0B90B',shape:'arrowUp',text:'★ NX '+x.c});
     else if (x.s==='sell') mk.push({time:bars[i].time,position:'aboveBar',color:'__DOWN__',shape:'arrowDown',text:'▼ NX '+x.c});
     else mk.push({time:bars[i].time,position:x.s==='pbuy'?'belowBar':'aboveBar',color:NXC[x.s]+'99',shape:'circle',size:0.6,text:'استعد'}); }
+  nxMk={}; for (let i=36;i<sc.length;i++){ const x=sc[i]; if(x&&mk.some(m=>m.time===bars[i].time)) nxMk[bars[i].time]=x; }
   cs.setMarkers(mk); nxCard(); legend();
 }
 // كارت NX جنب السعر: الإشارة وعواملها (ليه ظهرت) + إمتى تستعد
@@ -314,18 +320,21 @@ function nxCard(){
   box.style.display='block';
   const ms=localStorage.getItem('nxmin');   // من غير إشارة أو في شارت صغير: الكارت بيبقى صغير لوحده
   box.classList.toggle('min', ms==='1' || (ms!=='0' && nxPick===null && (!x.s || el.clientHeight<450)));
-  if (box.classList.contains('min')){ box.innerHTML='<b style="color:'+(x.s?NXC[x.s]:'#848E9C')+'">NX '+x.c+'</b>'; return; }
+  nxPlace();
+  if (box.classList.contains('min')){ box.innerHTML='<b style="color:'+(x.s?NXC[x.s]:'#848E9C')+'">⠿ NX '+x.c+'</b>'; return; }
   const T={buy:'★ إشارة شراء',sell:'▼ إشارة بيع',pbuy:'● استعد للشراء',psell:'● استعد للبيع'}[x.s]||'NX: مفيش إشارة',
         col=x.s?NXC[x.s]:'#848E9C', tAr={up:'طالع ▲',down:'نازل ▼',side:'عرضي ↔'}[x.t];
   let tip='';
-  if (x.s==='buy') tip='الإشارة اكتملت. لو هتدخل: وقف تحت '+fmt(Math.max(x.p-1.5*x.T,x.sup-0.3*x.T))+' وهدف أول '+fmt(x.p+2*(x.p-Math.max(x.p-1.5*x.T,x.sup-0.3*x.T)))+'.';
-  else if (x.s==='sell') tip='الاتجاه نازل بقوة. لو معاك منها: احمي مكسبك أو حط وقف فوق '+fmt(x.res)+'. (Spot: مفيش بيع على المكشوف)';
-  else if (x.s==='pbuy') tip='ابدأ استعد: الإشارة بتكتمل لو السعر قفل فوق '+fmt(Math.max(x.e20,x.p))+' والاتجاه فضل طالع. منطقة الشراء الأحسن قرب الدعم '+fmt(x.sup)+' → '+fmt(x.sup+2*x.T)+'.';
-  else if (x.s==='psell') tip='خلي بالك: لو السعر قفل تحت '+fmt(Math.min(x.e20,x.p))+' أو كسر '+fmt(x.sup)+' الإشارة تبقى بيع.';
+  const ex=Math.max(x.p-1.5*x.T,x.sup-0.3*x.T);
+  if (x.s==='buy') tip='👉 <b>وقت شراء</b>: لو عايز تشتري ادخل. بيع عند '+fmt(x.p+2*(x.p-ex))+'، ولو نزل تحت '+fmt(ex)+' بيع واخرج.';
+  else if (x.s==='sell') tip='👉 <b>لو معاك منها: ده وقت بيع</b> (أو بيع جزء). <b>لو مش معاك: متشتريش، استنى.</b>';
+  else if (x.s==='pbuy') tip='استعد للشراء (لسه مش وقته): الإشارة بتكتمل لو السعر قفل فوق '+fmt(Math.max(x.e20,x.p))+' والاتجاه فضل طالع. منطقة الشراء الأحسن قرب الدعم '+fmt(x.sup)+' → '+fmt(x.sup+2*x.T)+'.';
+  else if (x.s==='psell') tip='لو معاك منها خلي بالك: لو السعر قفل تحت '+fmt(Math.min(x.e20,x.p))+' أو كسر '+fmt(x.sup)+' يبقى وقت بيع. لو مش معاك: استنى.';
   else tip='مفيش فرصة واضحة. استنى لحد ما الثقة تقرب من '+NXF.min+'.';
-  box.innerHTML='<div class="h"><b style="color:'+col+'">'+T+'</b><span><a data-a="min" title="تصغير">–</a></span></div>'+
+  box.innerHTML='<span class="grip" data-grip="1" title="اسحب الكارت لأي مكان">⠿⠿ اسحب ⠿⠿</span>'+
+    '<div class="h"><b style="color:'+col+'">'+T+'</b><span><a data-a="help" title="يعني إيه NX؟">؟</a><a data-a="min" title="تصغير">–</a></span></div>'+
     (nxPick!==null?'<div class="sm">شمعة '+new Date((bars[i].time-OFF)*1000).toLocaleString('en-GB',{hour12:false}).slice(0,17)+' · <a data-a="live">ارجع للحالي</a></div>':'')+
-    '<div class="mt"><i style="width:'+x.c+'%;background:'+col+'"></i></div><div class="sm"><b style="color:#EAECEF">'+x.c+'/100</b> · شراء '+x.buy+' · بيع '+x.sell+'</div>'+
+    '<div class="mt"><i style="width:'+x.c+'%;background:'+col+'"></i></div><div class="sm">قوة الإشارة <b style="color:#EAECEF">'+x.c+'/100</b> ('+nxLvl(x.c)+') · شراء '+x.buy+' · بيع '+x.sell+'</div>'+
     '<table><tr><td>الاتجاه</td><td>'+tAr+'</td></tr><tr><td>NX Trend</td><td class="'+(nx7[i]>=nx25[i]?'up':'down')+'">'+(nx7[i]>=nx25[i]?'طالع':'نازل')+'</td></tr>'+
     '<tr><td>RSI</td><td>'+x.R.toFixed(1)+'</td></tr><tr><td>دعم / مقاومة</td><td>'+fmt(x.sup)+' / '+fmt(x.res)+'</td></tr></table>'+
     '<div class="ck">'+x.checks.map(c=>(c[1]?'✅ ':'❌ ')+c[0]+' <span>('+c[2]+')</span>').join('<br>')+'</div>'+
@@ -344,10 +353,55 @@ function nxBind(){
   const f=$('nxf'), c=$('nxc');
   f.onchange=e=>{ const k=e.target.dataset.k; if(!k) return; NXF[k]= k==='min' ? +e.target.value : e.target.checked; nxSave(); nxAll(); };
   f.oninput=e=>{ if(e.target.dataset.k==='min') $('nxmv').textContent=e.target.value; };
-  c.onclick=e=>{ const a=e.target.dataset.a; if(a==='min'){ localStorage.setItem('nxmin','1'); nxCard(); } else if(a==='live'){ nxPick=null; nxCard(); }
+  c.onclick=e=>{ if(nxDragged){ nxDragged=false; return; } const a=e.target.dataset.a;
+    if(a==='min'){ localStorage.setItem('nxmin','1'); nxCard(); } else if(a==='live'){ nxPick=null; nxCard(); } else if(a==='help'){ nxHelp(); }
     else if(c.classList.contains('min')){ localStorage.setItem('nxmin','0'); nxCard(); } };
+  // سحب الكارت: من الشريط اللي فوق (أو الكارت الصغير كله)، ومكانه بيتحفظ
+  let st=null;
+  c.addEventListener('pointerdown',e=>{ if(!(e.target.dataset.grip||c.classList.contains('min'))) return;
+    st={x:e.clientX,y:e.clientY,l:c.offsetLeft,t:c.offsetTop,id:e.pointerId,go:false}; });
+  window.addEventListener('pointermove',e=>{ if(!st||e.pointerId!==st.id) return; const dx=e.clientX-st.x, dy=e.clientY-st.y;
+    if(!st.go){ if(Math.abs(dx)+Math.abs(dy)<5) return; st.go=true; c.classList.add('drag'); try{c.setPointerCapture(st.id);}catch(_){} }
+    e.preventDefault(); nxPos={l:st.l+dx,t:st.t+dy}; nxPlace(); });
+  const up=()=>{ if(!st) return; if(st.go){ nxDragged=true; c.classList.remove('drag'); localStorage.setItem('nxpos',JSON.stringify(nxPos)); } st=null; };
+  window.addEventListener('pointerup',up); window.addEventListener('pointercancel',up);
+  $('nxh').onclick=e=>{ if(e.target.classList.contains('x')) nxHelp(false); };
+  // لمس/وقوف على أي إشارة في الشارت: شرح قصير ليها
+  chart.subscribeCrosshairMove(pa=>{ const t=$('nxt');
+    if(!pa||pa.time===undefined||!pa.point||!NXF.on){ t.style.display='none'; return; }
+    const m=nxMk[pa.time]; if(!m){ t.style.display='none'; return; }
+    t.innerHTML=nxExplain(m); t.style.display='block';
+    const W=el.clientWidth, w=t.offsetWidth, h=t.offsetHeight;
+    t.style.left=Math.max(4,Math.min(W-w-74,pa.point.x-w/2))+'px';
+    t.style.top=(pa.point.y>h+30?pa.point.y-h-14:pa.point.y+18)+'px'; });
   chart.subscribeClick(pa=>{ if(!pa || pa.time===undefined) return; const i=bars.findIndex(b=>b.time===pa.time);
     if(i<0) return; const x=nxSig[i]; nxPick = x && x.s && i!==bars.length-1 ? i : null; nxCard(); });
+}
+// مكان كارت التحليل (على الشمال افتراضيًا، وبتسحبه فوق/تحت براحتك)
+let nxPos=null, nxDragged=false; try{ nxPos=JSON.parse(localStorage.getItem('nxpos')||'null'); }catch(e){}
+function nxPlace(){ const c=$('nxc'); if(!c||!nxPos) return;
+  const W=el.clientWidth, H=el.clientHeight, w=c.offsetWidth||200, h=c.offsetHeight||30;
+  nxPos.l=Math.max(0,Math.min(W-w-2,nxPos.l)); nxPos.t=Math.max(0,Math.min(H-Math.min(h,60),nxPos.t));
+  c.style.left=nxPos.l+'px'; c.style.top=nxPos.t+'px'; }
+const nxLvl = c => c>=90?'قوية جدًا':c>=80?'قوية':c>=70?'متوسطة':'ضعيفة';
+let nxMk={};   // وقت الشمعة → الإشارة اللي عليها (للشرح لما تلمسها)
+function nxExplain(x){
+  const T={buy:'<b style="color:#F0B90B">★ NX '+x.c+' = وقت شراء محتمل</b><br>لو عايز تشتري، ده وقت دخول. ',
+           sell:'<b style="color:__DOWN__">▼ NX '+x.c+' = وقت بيع محتمل</b><br>لو معاك منها: فكّر تبيع. لو مش معاك: استنى. ',
+           pbuy:'<b style="color:#F0B90B">● استعد للشراء</b><br>الإشارة بتتكون ولسه مكتملتش. ',
+           psell:'<b style="color:__DOWN__">● استعد</b><br>لو معاك منها خلي بالك، ممكن تبقى وقت بيع قريب. '}[x.s]||'';
+  return T+'<span style="color:#848E9C">الرقم = قوة الإشارة من 100 ('+nxLvl(x.c)+'). '+(x.s[0]==='p'?'':'اضغط عليها تشوف السبب.')+'</span>';
+}
+function nxHelp(open){
+  const h=$('nxh'); if(open===undefined) open=!h.classList.contains('open');
+  h.innerHTML='<span class="x">✕</span><b>يعني إيه NX؟</b><br>'+
+    'NX = <b>Nexus Signal</b>، مؤشر المنصة. <b>الرقم = قوة الإشارة من 100</b>، بيتحسب من 7 فلاتر (الاتجاه، المتوسطات، RSI، الحجم، الدعم والمقاومة).'+
+    '<div class="r"><b>★ NX</b><span>أصفر تحت الشمعة = <b>وقت شراء محتمل</b>.</span></div>'+
+    '<div class="r"><b style="color:__DOWN__">▼ NX</b><span>أحمر فوق الشمعة = <b style="color:__DOWN__">لو معاك منها وقت بيع</b>، لو مش معاك استنى.</span></div>'+
+    '<div class="r"><b>●</b><span>"استعد" = الإشارة بتتكون، لسه مش وقتها.</span></div>'+
+    '<div style="margin-top:4px">القوة: <b>70–79</b> متوسطة · <b>80–89</b> قوية · <b>90+</b> قوية جدًا. يعني <b>NX 75</b> إشارة متوسطة و<b>NX 85</b> إشارة قوية.</div>'+
+    '<div style="color:#848E9C;margin-top:4px">المسها في الشارت تشوف شرحها، والكارت بتاع التحليل تسحبه فوق/تحت براحتك. الإشارة احتمال مش ضمان.</div>';
+  h.classList.toggle('open',open);
 }
 function nxLegend(){
   const i=bars.length-1; if(i<0||!nx7.length||!NXF.on) return '';
@@ -501,7 +555,10 @@ for (const i of C.intervals){ const b=document.createElement('button'); b.textCo
   box.appendChild(b); }
 const nb=document.createElement('button'); nb.className='nx on'; nb.textContent='⚙ NX'; nb.title='فلتر مؤشرات NX: اختار تشوف إيه';
 nb.onclick=()=>{ const f=$('nxf'); f.classList.toggle('open'); nb.className='nx'+(f.classList.contains('open')||NXF.on?' on':''); };
-box.appendChild(nb); nxPanel(); nxBind();
+box.appendChild(nb);
+const qb=document.createElement('button'); qb.className='nxq'; qb.textContent='؟'; qb.title='يعني إيه NX 75 و NX 85؟';
+qb.onclick=()=>nxHelp(); box.appendChild(qb);
+nxPanel(); nxBind();
 const n=document.createElement('span'); n.id='note'; n.textContent='المصدر: '+C.note; box.appendChild(n);
 load();
 })();

@@ -495,6 +495,23 @@ with tab_live:
         st.caption("نسخة TradingView المجانية أحيانًا بتعرض \"بيانات استرشادية\" (متأخرة شوية). للسعر اللحظي اختار \"لحظي من Binance\".")
         components.html(widget_html(live_sym, live_tf, height=780), height=790)
 
+PHONE_GUIDE = """
+إشعار المتصفح بيشتغل **بس والمنصة مفتوحة**. عشان التليفون **يرن ويطلعلك إشعار وهو في جيبك** حتى لو المنصة والكمبيوتر مقفولين،
+بنستخدم **بوت تليجرام باسم NEXUS_TRADE**. البوت مبيرغيش: كل رسالة = **قرار واحد في سطر**:
+
+`★ SOL — وقت شراء (NX 85 · ساعة) | 55.23`
+`▼ BTC — لو معاك بيع · لو مش معاك استنى (NX 76 · ساعة) | 43,972.18`
+
+**الخطوات (مرة واحدة، 3 دقايق):**
+1. في تليجرام افتح **@BotFather** ← ابعت `/newbot` ← الاسم: `NEXUS_TRADE` ← اليوزر: أي اسم ينتهي بـ `bot` (مثلاً `NexusTradeHoss_bot`).
+2. هيديك **توكن** (سطر طويل). افتح البوت الجديد ودوس **Start**.
+3. على GitHub: ريبو **nexus-trade** ← **Settings** ← **Secrets and variables** ← **Actions** ← **New repository secret**:
+   الاسم `NX_TELEGRAM_TOKEN` والقيمة التوكن.
+4. خلاص. أول ما يشتغل (كل 10 دقايق) هيبعتلك «✅ NEXUS_TRADE متوصل»، وبعدها القرارات بس.
+
+اختياري في نفس الصفحة ← **Variables**: `NX_WATCH` = عملاتك (مثلاً `BTC,ETH,SOL,PEPE`) و`NX_MIN_CONF` = أقل قوة إشارة (افتراضي 70).
+"""
+
 with tab_alerts:
     st.subheader("🚨 التنبيهات الذكية")
     st.markdown(
@@ -502,6 +519,8 @@ with tab_alerts:
         "أول ما يحصل حاجة مهمة هيظهرلك **بانر أحمر** فوق + **إشعار على المتصفح** + **صوت**، "
         "وفيه: العملة، نوع التنبيه، والسعر الحالي."
     )
+    with st.expander("📱 عايز الإشعارات تيجي على الفون زي فيسبوك وانستجرام (والمنصة مقفولة)؟", expanded=True):
+        st.markdown(PHONE_GUIDE)
     components.html(notify_ui.enable_html(), height=60)
     scfg = smart_cfg()
     with st.form("smart_form"):
@@ -550,8 +569,8 @@ with tab_alerts:
     st.divider()
     if cloud.CLOUD:
         st.subheader("🔔 تنبيهات الحركات الشاذة")
-        st.info("التنبيهات (تليجرام/ntfy) بتشتغل من نسخة الكمبيوتر بس، عشان التوكنات بتاعتك متتحفظش على سيرفر عام. "
-                "شغّل run_alerts.bat على الكمبيوتر وهتوصلك على الموبايل في أي مكان.")
+        st.info("إشعارات الفون بتشتغل من GitHub كل 10 دقايق (شوف الخطوات فوق في 📱)، "
+                "عشان توكن البوت بتاعك ميتحفظش على سيرفر المنصة العام.")
     else:
         st.subheader("🔔 تنبيهات الحركات الشاذة")
         cfg = alerts_mod.load_config()

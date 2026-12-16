@@ -7,9 +7,10 @@
 3. 🔻 إشارة بيع قوية: الاتجاه هابط بقوة (تقييم التحليل ضعيف جدًا + MACD نازل).
 4. 🔥/🧊 RSI في منطقة خطر: فوق 70 (تشبع شراء) أو تحت 30 (تشبع بيع).
 5. 🧱 السعر قرب المقاومة: المسافة للمقاومة أقل من 2× متوسط الحركة (ATR).
-6. 🎯 فرصة صفقة: محلل الصفقات لقى صفقة شراء بثقة عالية (دخول/وقف/هدف).
+6. 🎯 فرصة صفقة: محلل الصفقات لقى صفقة شراء بثقة عالية (سعر الشراء/سعر الخروج/الهدف).
 
-كل تنبيه فيه: العملة، نوع التنبيه، والسعر الحالي.
+كل تنبيه فيه: العملة، نوع التنبيه، السعر الحالي، و"القرار" بلغة Spot:
+وقت شراء، أو لو معاك منها بيع، أو استنى. (مفيش وقف خسارة/رافعة/بيع على المكشوف: إحنا Spot بس.)
 نفس التنبيه مبيتكررش لحد ما تعدّي فترة الهدوء بتاعته (عشان متتزعجش).
 """
 
@@ -52,8 +53,8 @@ DEFAULTS = {
 
 # تنبيهات المحفظة (من portfolio.py): شغالة دايمًا على المراكز اللي مدير المحفظة سجلها
 PF_KINDS = {
-    "pf_stop": "🛑 محفظتك: ضرب وقف الخسارة",
-    "pf_near": "⚠️ محفظتك: قرب من وقف الخسارة",
+    "pf_stop": "🛑 محفظتك: نزل تحت سعر الخروج",
+    "pf_near": "⚠️ محفظتك: قرب من سعر الخروج",
     "pf_target": "🏁 محفظتك: وصل الهدف",
     "pf_loss": "📉 محفظتك: خسارة",
     "pf_gain": "💰 محفظتك: مكسب",
@@ -64,6 +65,9 @@ COOLDOWN_MIN = {"drop": 30, "pump": 30, "support": 240, "sell": 360, "rsi": 240,
                 "pf_stop": 120, "pf_near": 120, "pf_target": 240, "pf_loss": 720, "pf_gain": 720}
 DANGER = {"drop", "support", "sell", "pf_stop", "pf_loss"}
 GOOD = {"pump", "setup", "pf_target", "pf_gain"}
+# أيقونة الرسالة القصيرة (تليجرام): ★ شراء، ▼ بيع، والباقي حسب النوع
+ICON = {"setup": "★", "sell": "▼", "drop": "📉", "pump": "🚀", "support": "⬇️", "rsi": "🌡️", "resistance": "🧱",
+        "pf_stop": "🛑", "pf_near": "⚠️", "pf_target": "🏁", "pf_loss": "📉", "pf_gain": "💰"}
 
 
 @dataclass
@@ -74,6 +78,7 @@ class SmartAlert:
     name: str
     price: float
     text: str
+    decision: str = ""   # القرار في سطر واحد (وقت شراء / لو معاك بيع / استنى)
 
     @property
     def title(self) -> str:
@@ -88,7 +93,7 @@ class SmartAlert:
     def as_dict(self) -> dict:
         return {"key": self.key, "kind": self.kind, "symbol": self.symbol, "name": self.name,
                 "price": self.price, "price_str": fmt(self.price), "title": self.title,
-                "text": self.text, "level": self.level}
+                "text": self.text, "level": self.level, "decision": self.decision}
 
 
 def fmt(x: float) -> str:
@@ -122,7 +127,8 @@ def detect_moves(fast: pd.DataFrame, symbol: str, name: str, cfg: dict) -> list[
             out.append(SmartAlert(
                 f"{symbol}|drop|{tier}", "drop", symbol, name, price,
                 f"{name} نزل {pct:.2f}% في آخر {minutes} دقيقة (من {fmt(peak)} لـ {fmt(price)}). "
-                "لو معاك منها راجع وقف الخسارة.",
+                "👉 لو معاك منها: فكّر تبيع لو كمّل نزول. لو مش معاك: متشتريش وهو بيقع، استنى يهدى.",
+                f"نزول حاد {pct:.1f}% — متشتريش دلوقتي، استنى",
             ))
     if "pump" in kinds and low > 0:
         pct = (price / low - 1) * 100
@@ -131,7 +137,8 @@ def detect_moves(fast: pd.DataFrame, symbol: str, name: str, cfg: dict) -> list[
             out.append(SmartAlert(
                 f"{symbol}|pump|{tier}", "pump", symbol, name, price,
                 f"{name} طلع {pct:+.2f}% في آخر {minutes} دقيقة (من {fmt(low)} لـ {fmt(price)}). "
-                "متجريش ورا السعر، استنى تأكيد أو ارتداد.",
+                "👉 لو معاك منها: ممكن تبيع جزء وتاخد مكسبك. لو مش معاك: متشتريش وهو طاير، استنى يهدى.",
+                f"طلوع حاد {pct:+.1f}% — لو معاك بيع جزء · لو مش معاك استنى",
             ))
     return out
 
@@ -158,7 +165,9 @@ def detect_structure(slow: pd.DataFrame, symbol: str, name: str, price: float, c
         if prev_close >= support > price:
             out.append(SmartAlert(
                 f"{symbol}|support|{fmt(support)}", "support", symbol, name, price,
-                f"{name} كسر الدعم {fmt(support)} ونزل تحته ({(price / support - 1) * 100:+.2f}%). ممكن يكمل نزول.",
+                f"{name} كسر الدعم {fmt(support)} ونزل تحته ({(price / support - 1) * 100:+.2f}%). ممكن يكمل نزول. "
+                "👉 لو معاك منها: فكّر تبيع. لو مش معاك: متشتريش، استنى.",
+                "كسر الدعم — لو معاك بيع · لو مش معاك استنى",
             ))
 
     a = None
@@ -170,9 +179,10 @@ def detect_structure(slow: pd.DataFrame, symbol: str, name: str, price: float, c
         if s and s.confidence >= int(cfg.get("min_confidence", 70)):
             out.append(SmartAlert(
                 f"{symbol}|setup|{fmt(s.entry)}", "setup", symbol, name, price,
-                f"محلل الصفقات لقى فرصة شراء على {name} ({s.kind}) بثقة {s.confidence}/100: "
-                f"دخول {fmt(s.entry)} · وقف خسارة {fmt(s.stop)} · هدف أول {fmt(s.target1)} · هدف تاني {fmt(s.target2)} "
-                f"(العائد/المخاطرة 1:{s.rr:.1f}).",
+                f"👉 وقت شراء على {name} ({s.kind}) بثقة {s.confidence}/100. لو عايز تشتري ادخل: "
+                f"اشتري حوالي {fmt(s.entry)} · بيع نص الكمية عند {fmt(s.target1)} والباقي عند {fmt(s.target2)} · "
+                f"ولو نزل تحت {fmt(s.stop)} بيع واخرج.",
+                f"وقت شراء (ثقة {s.confidence})",
             ))
 
     if "sell" in kinds:
@@ -181,17 +191,22 @@ def detect_structure(slow: pd.DataFrame, symbol: str, name: str, price: float, c
                 f"{symbol}|sell", "sell", symbol, name, price,
                 f"إشارة بيع قوية على {name}: الاتجاه هابط بقوة (تقييم {a.score}/100)"
                 + (" والزخم (MACD) نازل. " if not a.macd_up else ". ")
-                + "لو معاك منها فكّر تحمي مكسبك أو تحط وقف خسارة.",
+                + "👉 لو معاك منها: ده وقت بيع (أو بيع جزء). لو مش معاك: متشتريش دلوقتي، استنى.",
+                f"لو معاك بيع · لو مش معاك استنى (قوة {min(100, -a.score)})",
             ))
 
     if "rsi" in kinds:
         r = float(d["rsi"].iloc[-1])
         if r >= 70:
             out.append(SmartAlert(f"{symbol}|rsi|70", "rsi", symbol, name, price,
-                                  f"{name} دخل تشبع شراء (RSI {r:.0f} فوق 70). خطر تصحيح ونزول."))
+                                  f"{name} دخل تشبع شراء (RSI {r:.0f} فوق 70). خطر تصحيح ونزول. "
+                                  "👉 لو معاك منها: ممكن تبيع جزء. لو مش معاك: متشتريش هنا.",
+                                  "تشبع شراء — لو معاك بيع جزء · متشتريش هنا"))
         elif r <= 30:
             out.append(SmartAlert(f"{symbol}|rsi|30", "rsi", symbol, name, price,
-                                  f"{name} دخل تشبع بيع (RSI {r:.0f} تحت 30). البيع قوي، متستعجلش تشتري."))
+                                  f"{name} دخل تشبع بيع (RSI {r:.0f} تحت 30). "
+                                  "👉 متبيعش في القاع، ومتشتريش غير لما يبان ارتداد. استنى.",
+                                  "تشبع بيع — استنى، متبيعش في القاع"))
 
     if "resistance" in kinds and atr > 0:
         _, resistance = ind.support_resistance(d)
@@ -201,7 +216,8 @@ def detect_structure(slow: pd.DataFrame, symbol: str, name: str, price: float, c
             out.append(SmartAlert(
                 f"{symbol}|resistance|{fmt(resistance)}", "resistance", symbol, name, price,
                 f"{name} قرب المقاومة {fmt(resistance)} (فاضل {dist / price * 100:.2f}%). "
-                "ممكن يرتد لتحت من هنا.",
+                "ممكن يرتد لتحت من هنا. 👉 لو معاك منها: وقت مناسب تبيع جزء. لو مش معاك: متشتريش هنا، استنى يخترقها.",
+                "قرب المقاومة — لو معاك بيع جزء · متشتريش هنا",
             ))
     return out
 
@@ -250,6 +266,11 @@ def scan(cfg: dict, seen: dict[str, float]) -> tuple[list[SmartAlert], list[str]
         except Exception as e:  # noqa: BLE001
             errors.append(f"{sym}: {e}")
     return new, errors
+
+
+def short(al: SmartAlert) -> str:
+    """رسالة الفون القصيرة: قرار واحد في سطر.  مثال: ▼ BTC — لو معاك بيع · لو مش معاك استنى | 43,972.18"""
+    return f"{ICON.get(al.kind, '•')} {al.symbol} — {al.decision or al.title} | {fmt(al.price)}"
 
 
 def message(al: SmartAlert) -> str:

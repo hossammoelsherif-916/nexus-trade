@@ -156,7 +156,7 @@ def test_alerts_dedup(tmp_path, monkeypatch):
     df = make_df(0.0, n=120, seed=9)
     df.iloc[-2, df.columns.get_loc("volume")] = 50.0
     monkeypatch.setattr(alerts, "get_candles", lambda a, tf: df)
-    cfg = dict(alerts.DEFAULT_CONFIG, symbols=["BTC"], setup_alerts=False, smart=None)
+    cfg = dict(alerts.DEFAULT_CONFIG, symbols=["BTC"], setup_alerts=False, smart=None, decisions_only=False)
     first, _ = alerts.check_once(cfg, send=False)
     second, _ = alerts.check_once(cfg, send=False)
     assert first and not second

@@ -6,8 +6,9 @@ tests:
     - pip install -q pandas numpy pytest streamlit plotly
     - python -m pytest -q
 
-# ماسح NX: بيشتغل كل ربع ساعة من GitLab حتى لو الكمبيوتر مقفول، ويبعت الفرص القوية (ثقة 70+) على تليجرام.
-# التفعيل (مرة واحدة): Settings → CI/CD → Variables: NX_TELEGRAM_TOKEN و NX_TELEGRAM_CHAT_ID (Masked)
+# ماسح NX: بيشتغل كل ربع ساعة من GitLab حتى لو الكمبيوتر مقفول، ويبعت قرار في سطر (★ شراء / ▼ بيع) على تليجرام.
+# (الأسهل: GitHub Actions في .github/workflows/nx-alerts.yml، ببلاش وكل 10 دقايق.)
+# التفعيل هنا (مرة واحدة): Settings → CI/CD → Variables: NX_TELEGRAM_TOKEN (Masked) والـ Chat ID بيتجاب لوحده بعد /start
 # وبعدين Build → Pipeline schedules → New schedule: */15 * * * *
 nx_scan:
   image: python:3.12-slim

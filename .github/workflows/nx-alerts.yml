@@ -1,0 +1,50 @@
+# NEXUS_TRADE: إشعارات الفون (تليجرام) والمنصة والكمبيوتر مقفولين.
+# بيشتغل كل 10 دقايق ببلاش على GitHub (الريبو عام)، ويبعت قرار واحد في سطر:
+#   ★ SOL — وقت شراء (NX 85 · ساعة) | 55.23
+#   ▼ BTC — لو معاك بيع · لو مش معاك استنى (NX 76 · ساعة) | 43,972.18
+# التفعيل (مرة واحدة): Settings → Secrets and variables → Actions → New repository secret
+#   NX_TELEGRAM_TOKEN = توكن البوت من @BotFather  (وابعت /start للبوت من تليجرام)
+#   اختياري: Variables → NX_WATCH = BTC,ETH,SOL (عملاتك)  ·  NX_MIN_CONF = 70
+name: NX phone alerts
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: nx-alerts
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: pip install -q pandas numpy
+      - name: Restore memory (so the same alert is not sent twice)
+        uses: actions/cache/restore@v4
+        with:
+          path: .nx_state.json
+          key: nx-state-${{ github.run_id }}
+          restore-keys: nx-state-
+      - name: Scan market and send decisions
+        env:
+          NX_TELEGRAM_TOKEN: ${{ secrets.NX_TELEGRAM_TOKEN }}
+          NX_TELEGRAM_CHAT_ID: ${{ secrets.NX_TELEGRAM_CHAT_ID }}
+          NX_NTFY_TOPIC: ${{ vars.NX_NTFY_TOPIC }}
+          NX_WATCH: ${{ vars.NX_WATCH }}
+          NX_MIN_CONF: ${{ vars.NX_MIN_CONF }}
+        run: python -m trade_agent.nx
+      - name: Save memory
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .nx_state.json
+          key: nx-state-${{ github.run_id }}

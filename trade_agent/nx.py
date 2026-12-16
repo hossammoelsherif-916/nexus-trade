@@ -203,14 +203,14 @@ def message(s: NxSignal) -> str:
     trend = {"up": "طالع 📈", "down": "نازل 📉", "side": "عرضي ↔️"}[r.trend]
     if s.side == "buy":
         head = f"⭐ NX Signal · فرصة شراء محتملة\n{s.base}/{QUOTE}"
-        tail = (f"🎯 الدخول: {fmt(pl['entry'])}\n🛑 وقف الخسارة: {fmt(pl['stop'])} ({(pl['stop'] / pl['entry'] - 1) * 100:+.1f}%)\n"
-                f"✅ الهدف 1: {fmt(pl['t1'])} · الهدف 2: {fmt(pl['t2'])}\n"
-                "لما يوصل الهدف 1: بيع نص الكمية وحرّك الوقف لسعر الدخول.")
+        tail = ("👉 القرار: وقت شراء — لو عايز تشتري ادخل.\n"
+                f"🎯 اشتري حوالي: {fmt(pl['entry'])}\n"
+                f"✅ بيع نص الكمية عند {fmt(pl['t1'])} والباقي عند {fmt(pl['t2'])}\n"
+                f"🚪 لو نزل تحت {fmt(pl['stop'])} ({(pl['stop'] / pl['entry'] - 1) * 100:+.1f}%): بيع واخرج.")
     else:
         head = f"🔻 NX Signal · إشارة بيع قوية\n{s.base}/{QUOTE}"
-        tail = (f"لو معاك منها: فكّر تبيع أو تحط وقف خسارة قريب.\n"
-                f"أقرب دعم ممكن ينزل له: {fmt(r.support)} · المقاومة فوق: {fmt(r.resistance)}\n"
-                "(Spot بس: مفيش بيع على المكشوف)")
+        tail = ("👉 القرار: لو معاك منها → بيع (أو بيع جزء). لو مش معاك → متشتريش، استنى.\n"
+                f"أقرب دعم ممكن ينزل له: {fmt(r.support)} · المقاومة فوق: {fmt(r.resistance)}")
     lines = [
         head,
         f"الثقة: {s.confidence}/100 {bar}",
@@ -222,6 +222,41 @@ def message(s: NxSignal) -> str:
         tail,
     ]
     return "\n".join(lines)
+
+
+def short(s: NxSignal) -> str:
+    """رسالة الفون القصيرة: قرار واحد في سطر.  مثال: ★ SOL — وقت شراء (NX 85 · ساعة) | 55.23"""
+    act = "وقت شراء" if s.side == "buy" else "لو معاك بيع · لو مش معاك استنى"
+    return f"{'★' if s.side == 'buy' else '▼'} {s.base} — {act} (NX {s.confidence} · {TF_AR.get(s.tf, s.tf)}) | {fmt(s.r.price)}"
+
+
+def rows_to_df(rows: list):
+    """شموع Binance الخام → DataFrame (للتنبيهات الذكية من غير ccxt)."""
+    import pandas as pd
+    df = pd.DataFrame([[float(x) for x in r[1:6]] for r in rows], columns=["open", "high", "low", "close", "volume"],
+                      index=pd.to_datetime([int(r[0]) for r in rows], unit="ms", utc=True))
+    return df
+
+
+def watch(symbols: list[str], seen: dict[str, float], structure_tf: str = "1h") -> tuple[list, list[str]]:
+    """التنبيهات الذكية (نزول/طلوع حاد، كسر دعم، بيع قوي، فرصة شراء...) لعملاتك، من Binance مباشرة.
+    بتشتغل من GitHub/GitLab والكمبيوتر مقفول. بيرجع (SmartAlert جديدة، أخطاء)."""
+    from . import smart_alerts as sa
+    cfg = dict(sa.DEFAULTS, structure_tf=structure_tf)
+    new, errors = [], []
+    for sym in symbols:
+        base = sym.strip().upper()
+        if not base:
+            continue
+        pair = base if base.endswith(QUOTE) else base + QUOTE
+        name = base[:-len(QUOTE)] if base.endswith(QUOTE) else base
+        try:
+            fast = rows_to_df(_get(f"/klines?symbol={pair}&interval=1m&limit=60"))
+            slow = rows_to_df(_get(f"/klines?symbol={pair}&interval={structure_tf}&limit=300"))
+            new += sa.fresh(sa.evaluate(fast, slow, name, name, cfg), seen)
+        except Exception as e:  # noqa: BLE001
+            errors.append(f"{name}: {e}")
+    return new, errors
 
 
 # ---------------- السوق ----------------
@@ -301,13 +336,17 @@ def fresh(signals: list[NxSignal], seen: dict[str, float], cooldown_min: int = 3
 
 def main() -> int:
     """python -m trade_agent.nx  ← بيمسح ويبعت على تليجرام/ntfy من متغيرات البيئة
-    (NX_TELEGRAM_TOKEN, NX_TELEGRAM_CHAT_ID, NX_NTFY_TOPIC, NX_TIMEFRAMES, NX_TOP, NX_MIN_CONF).
+    (NX_TELEGRAM_TOKEN, NX_TELEGRAM_CHAT_ID, NX_NTFY_TOPIC, NX_TIMEFRAMES, NX_TOP, NX_MIN_CONF,
+    NX_WATCH = عملاتك للتنبيهات الذكية، افتراضي BTC,ETH,SOL).
+    كل رسالة = قرار واحد في سطر (★ شراء / ▼ بيع / استنى)، عشان الفون يرن زي أي إشعار.
+
     منع التكرار بملف .nx_state.json (GitLab بيحفظه بين المرات بالـ cache)."""
+    import contextlib
     import os
     import sys
     from pathlib import Path
 
-    from .alerts import notify
+    from .alerts import notify, telegram_chat_id
 
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -328,15 +367,48 @@ def main() -> int:
             seen = json.loads(state_path.read_text(encoding="utf-8"))
         except ValueError:
             seen = {}
+    chat = seen.pop("_chat", "")
+    if dest["telegram_token"] and not dest["telegram_chat_id"]:
+        # مفيش Chat ID: بنجيبه لوحدنا من أول رسالة (/start) اتبعتت للبوت، ونفتكره
+        if not chat:
+            try:
+                chat = telegram_chat_id(dest["telegram_token"]) or ""
+            except Exception as e:  # noqa: BLE001
+                print("تليجرام:", e)
+            if chat:
+                dest["telegram_chat_id"] = chat
+                with contextlib.suppress(Exception):
+                    notify(dest, "✅ NEXUS_TRADE متوصل. هيجيلك هنا قرار واحد في سطر: ★ وقت شراء · ▼ لو معاك بيع · استنى.",
+                           short=True)
+            else:
+                print("تليجرام: افتح البوت وابعتله /start عشان نعرف نبعتلك.")
+        dest["telegram_chat_id"] = chat
     signals, errors = scan(cfg)
     new = fresh(signals, seen, int(cfg["cooldown_min"]))
     print(f"NX scan: {len(signals)} إشارة قوية · جديدة {len(new)} · أخطاء {len(errors)}")
-    for s in new:
-        print("-", s.base, s.tf, s.side, s.confidence)
+    # الفون: أقوى 5 قرارات بس في المرة، عشان ميرغيش (الباقي بيتسجل ومبيتبعتش)
+    lines = [(short(s), "good" if s.side == "buy" else "danger") for s in new[:int(env("NX_MAX") or 5)]]
+    watch_syms = [x for x in (env("NX_WATCH") or "BTC,ETH,SOL").split(",") if x.strip()]
+    wseen = {k[6:]: v for k, v in seen.items() if k.startswith("smart:")}
+    alerts, werr = watch(watch_syms, wseen)
+    seen.update({f"smart:{k}": v for k, v in wseen.items()})
+    errors += werr
+    from .smart_alerts import short as sa_short
+    lines += [(sa_short(a), a.level) for a in alerts]
+    if errors:
+        print("أخطاء:", "; ".join(errors[:5]))
+    for text, level in lines:
+        print("-", text)
         if dest["telegram_token"] or dest["ntfy_topic"]:
-            notify(dest, message(s))
+            try:
+                notify(dest, text, level=level, short=True)
+            except Exception as e:  # noqa: BLE001
+                print("الإرسال فشل:", e)
     cutoff = time.time() - 3 * 86400
-    state_path.write_text(json.dumps({k: v for k, v in seen.items() if v > cutoff}), encoding="utf-8")
+    keep = {k: v for k, v in seen.items() if isinstance(v, (int, float)) and v > cutoff}
+    if chat:
+        keep["_chat"] = chat
+    state_path.write_text(json.dumps(keep), encoding="utf-8")
     return 0
 
 
