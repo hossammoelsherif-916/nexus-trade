@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 from .analyzer import Analysis, analyze
 from .assets import default_watchlist
+from .data import map_parallel
 
 BUY = "فرصة شراء محتملة"
 WAIT = "إيجابي بس استنى نزول"
@@ -41,10 +42,10 @@ def suggest(symbols: list[str] | None = None, timeframe: str = "1d") -> tuple[li
     """بيرجع الأفكار مرتبة (الأحسن الأول) + قائمة بالأصول اللي فشل تحميلها."""
     symbols = symbols or default_watchlist()
     ideas, errors = [], []
-    for s in symbols:
-        try:
-            ideas.append(idea_from(analyze(s, timeframe)))
-        except Exception as e:  # noqa: BLE001 - عايزين نكمل باقي القائمة
-            errors.append(f"{s}: {e}")
+    for s, a, e in map_parallel(lambda x: analyze(x, timeframe), symbols):  # بالتوازي: أسرع بكتير
+        if e is not None:
+            errors.append(f"{s}: {e}")  # عايزين نكمل باقي القائمة
+        else:
+            ideas.append(idea_from(a))
     ideas.sort(key=lambda i: (ORDER[i.verdict], -i.analysis.score))
     return ideas, errors

@@ -116,7 +116,9 @@ Li بيبعتلك لو حصل طلوع أو نزول مفاجئ، حجم تدا�
 
 1. ادخل render.com واعمل حساب بـ **Sign in with GitLab** (فيه خطة مجانية).
 2. **New ← Blueprint** ← اختار مشروع `trade-agent` ← **Apply**.
-3. هيطلب منك `NEXUS_PASSWORD`: اكتب باسورد تفتح بيه المنصة (محدش يفتحها غيرك).
+3. هيطلب منك `NEXUS_USER` و`NEXUS_PASSWORD`: اكتب اليوزر والباسورد اللي هتفتح بيهم المنصة (محدش يفتحها غيرك).
+   على Streamlit Cloud: Manage app ← Settings ← Secrets وحط `NEXUS_USER = "..."` و`NEXUS_PASSWORD = "..."` (أو أكتر من مستخدم: `NEXUS_USERS = "hoss:pass1,ahmed:pass2"`). لو مفيش مستخدم متضبط أونلاين، المنصة بتفضل مقفولة.
+   على الكمبيوتر: أول مرة هتعمل اليوزر والباسورد من شاشة الدخول (متحفوظين مشفّرين في `nexus_auth.json` على جهازك).
 4. استنى البناء يخلص (حوالي 5 دقايق)، وهتلاقي لينك زي `https://nexus-trade-xxxx.onrender.com`.
 5. افتحه من الموبايل ← ⋮ ← **Add to Home screen**، وكده بقت أيقونة زي التطبيق.
 

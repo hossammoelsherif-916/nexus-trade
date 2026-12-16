@@ -15,5 +15,7 @@ services:
         value: "1"
       - key: PYTHON_VERSION
         value: "3.12.8"
-      - key: NEXUS_PASSWORD   # Render هيطلب منك تكتبه وقت النشر: ده باسورد فتح المنصة
+      - key: NEXUS_USER       # يوزر فتح المنصة
+        sync: false
+      - key: NEXUS_PASSWORD   # باسورد فتح المنصة (Render هيطلب القيمتين وقت النشر)
         sync: false

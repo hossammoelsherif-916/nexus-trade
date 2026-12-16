@@ -25,7 +25,7 @@ import pandas as pd
 from . import indicators as ind
 from .analyzer import analyze_df
 from .assets import resolve
-from .data import get_candles
+from .data import get_candles, map_parallel
 from .setups import build_setup
 
 KINDS = {
@@ -257,14 +257,19 @@ def scan(cfg: dict, seen: dict[str, float]) -> tuple[list[SmartAlert], list[str]
     """يفحص العملات المختارة مرة واحدة. بيرجع التنبيهات الجديدة + الأخطاء."""
     kinds = set(cfg.get("kinds", KINDS))
     new, errors = [], []
-    for sym in cfg.get("symbols", []):
-        try:
-            asset = resolve(sym)
-            fast = get_candles(asset, "1m") if kinds & {"drop", "pump"} else None
-            slow = get_candles(asset, cfg.get("structure_tf", "1h")) if kinds - {"drop", "pump"} else None
-            new += fresh(evaluate(fast, slow, asset.key, asset.name_ar, cfg), seen)
-        except Exception as e:  # noqa: BLE001
+
+    def load(sym):
+        asset = resolve(sym)
+        fast = get_candles(asset, "1m") if kinds & {"drop", "pump"} else None
+        slow = get_candles(asset, cfg.get("structure_tf", "1h")) if kinds - {"drop", "pump"} else None
+        return asset, fast, slow
+
+    for sym, res, e in map_parallel(load, list(cfg.get("symbols", []))):  # الجلب بالتوازي
+        if e is not None:
             errors.append(f"{sym}: {e}")
+            continue
+        asset, fast, slow = res
+        new += fresh(evaluate(fast, slow, asset.key, asset.name_ar, cfg), seen)
     return new, errors
 
 

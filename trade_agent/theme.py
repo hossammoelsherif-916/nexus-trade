@@ -32,6 +32,12 @@ h1,h2,h3,h4,h5{color:var(--txt);font-weight:700;}
 .nx-brand .t{border-left:1px solid var(--line);padding-left:10px;font-family:Montserrat,sans-serif;font-size:12px;letter-spacing:3px;color:var(--muted);}
 .nx-pill{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 10px;margin-inline-start:6px;}
 .nx-pill.live{color:var(--up);border-color:#0ECB8155;}
+/* شريط الأقسام (راديو أفقي بشكل تابات) */
+.st-key-nx_section [role="radiogroup"]{gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 6px;flex-wrap:wrap;direction:rtl;}
+.st-key-nx_section label{padding:7px 14px;border-radius:8px;color:var(--muted);font-weight:600;cursor:pointer;margin:0!important;}
+.st-key-nx_section label>div:first-child{display:none!important;}
+.st-key-nx_section label:has(input:checked){background:var(--panel2);color:var(--txt);box-shadow:inset 0 -2px 0 var(--gold);}
+@media(max-width:700px){.st-key-nx_section [role="radiogroup"]{flex-wrap:nowrap;overflow-x:auto;}.st-key-nx_section label{white-space:nowrap;}}
 /* التبويبات زي قوائم المنصات */
 .stTabs [data-baseweb="tab-list"]{gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 6px;}
 .stTabs [data-baseweb="tab"]{height:40px;padding:0 14px;border-radius:8px;color:var(--muted);font-weight:600;}

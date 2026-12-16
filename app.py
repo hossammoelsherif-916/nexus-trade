@@ -10,6 +10,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from trade_agent import alerts as alerts_mod
+from trade_agent import auth
 from trade_agent import claude_brain
 from trade_agent import cloud
 from trade_agent import notify_ui
@@ -22,7 +23,7 @@ from trade_agent.analyzer import analyze
 from trade_agent.backtest import backtest
 from trade_agent.confidence import label as conf_label
 from trade_agent.assets import COMMODITIES, POPULAR_CRYPTO, default_watchlist
-from trade_agent.theme import CSS, WEB_URL
+from trade_agent.theme import CSS, LOGO_URI, WEB_URL
 from trade_agent.live_chart import widget_html
 from trade_agent.realtime import board_height, frame_height, levels_from, market_board_html, realtime_html
 from trade_agent.data import TIMEFRAMES
@@ -34,16 +35,7 @@ st.set_page_config(page_title="NEXUS TRADE · Nexus Innovations", page_icon=pwa.
 st.markdown(CSS, unsafe_allow_html=True)
 pwa.install()  # تثبيت كتطبيق باسم NEXUS TRADE ولوجو Nexus (مش لوجو Streamlit)
 
-if cloud.password() and not st.session_state.get("nexus_ok"):
-    # المنصة أونلاين: محدش يفتحها غير اللي معاه الباسورد اللي انت حاطه في إعدادات السيرفر
-    st.markdown("## 🔒 NEXUS_TRADE")
-    entered = st.text_input("الباسورد", type="password")
-    if entered:
-        if cloud.check_password(entered):
-            st.session_state["nexus_ok"] = True
-            st.rerun()
-        st.error("الباسورد غلط.")
-    st.stop()
+auth.gate(st, components, LOGO_URI)  # شاشة اليوزر والباسورد: مفيش حاجة تحتها بتشتغل قبل الدخول
 
 DISCLAIMER = (
     "⚠️ **تنبيه مهم:** الأداة دي للتعليم والمساعدة في التحليل بس، ومش نصيحة مالية. "
@@ -80,6 +72,11 @@ def live_chart(symbol: str, timeframe: str, a=None, setup=None, height: int = 64
     levels = levels_from(a, setup) if a is not None else []
     mode = view_mode()
     components.html(realtime_html(symbol, timeframe, levels, height, mode), height=frame_height(height, mode))
+
+
+@st.cache_data(ttl=60, show_spinner=False)
+def _ollama_cached() -> list:
+    return [] if cloud.CLOUD else ollama_models()
 
 
 @st.cache_data(ttl=600, show_spinner=False)
@@ -211,6 +208,9 @@ with st.expander("⚠️ تنبيه مهم قبل ما تبدأ"):
     st.warning(DISCLAIMER)
 
 with st.sidebar:
+    st.caption(f"👤 {st.session_state.get('nexus_user', '')}")
+    if st.button("🚪 تسجيل خروج", use_container_width=True):
+        auth.logout(st, components)
     st.radio("👁️ مستوى العرض", ["pro", "beginner"], key="view_mode", horizontal=True,
              format_func=lambda m: "⚡ محترف" if m == "pro" else "🌱 مبتدئ",
              help="المحترف: شاشة زي Binance (دفتر أوامر، آخر صفقات، MACD). المبتدئ: نفس الأسعار اللحظية بس مبسّطة ومشروحة بالعربي.")
@@ -225,7 +225,7 @@ with st.sidebar:
     st.divider()
     st.caption("⚡ كل حاجة بتتحدث لوحدها: الشارتات لحظة بلحظة، والأرقام والجداول كل شوية.")
     st.divider()
-    models = ollama_models()
+    models = _ollama_cached()
     claude_key = st.session_state.get("claude_key_session", "") if cloud.CLOUD else claude_brain.load_key()
     brain_opts = ["Claude Opus (الأذكى)"] + (["Ollama (مجاني على جهازك)"] if models else []) + ["من غير عقل إضافي"]
     brain_default = 0 if claude_key or not models else 1
@@ -282,11 +282,12 @@ with st.sidebar:
 
 watch = default_watchlist() + [s.strip().upper() for s in extra.split(",") if s.strip()]
 
-tab0, tab_team, tab_live, tab1, tab2, tab3, tab5, tab_alerts, tab4 = st.tabs(
-    ["🤖 Li", "🤝 الفريق", "📺 شارت لايف", "🔍 حلل أصل", "📈 السوق", "🎯 الصفقات", "📊 اختبار تاريخي", "🔔 التنبيهات", "📚 ازاي أستخدمها"]
-)
+# التنقل: بنرسم القسم المختار بس (Streamlit كان بيحسب كل التابات مع كل ضغطة: ده كان أكبر سبب للبطء)
+SECTIONS = ["🤖 Li", "🤝 الفريق", "📺 شارت لايف", "🔍 حلل أصل", "📈 السوق", "🎯 الصفقات", "📊 اختبار تاريخي", "🔔 التنبيهات", "📚 ازاي أستخدمها"]
+section = st.radio("القسم", SECTIONS, horizontal=True, key="nx_section", label_visibility="collapsed")
+(tab0, tab_team, tab_live, tab1, tab2, tab3, tab5, tab_alerts, tab4) = [section == n for n in SECTIONS]
 
-with tab0:
+if tab0:
     if "chat" not in st.session_state:
         st.session_state.chat = [{"role": "assistant", "content": "أهلًا! " + HELP_TEXT}]
     quick = st.columns(4)
@@ -314,7 +315,7 @@ with tab0:
         del st.session_state["chat"]
         st.rerun()
 
-with tab_team:
+if tab_team:
     pf = get_pf()
     chat = pf.setdefault("chat", [])
     brain = team.Brain(claude=use_claude, key=claude_key or None, ollama_model=llm)
@@ -484,7 +485,7 @@ with tab_team:
             save_pf(pf)
             st.rerun()
 
-with tab_live:
+if tab_live:
     c1, c2 = st.columns([2, 1])
     live_sym = c1.selectbox("الأصل", ALL_SYMBOLS, format_func=label, key="live_sym")
     live_tf = c2.selectbox("الفريم", list(TIMEFRAMES), index=list(TIMEFRAMES).index("1h"),
@@ -521,7 +522,7 @@ PHONE_GUIDE = """
 اختياري في نفس الصفحة ← **Variables**: `NX_WATCH` = عملاتك (مثلاً `BTC,ETH,SOL,PEPE`) و`NX_MIN_CONF` = أقل قوة إشارة (افتراضي 70).
 """
 
-with tab_alerts:
+if tab_alerts:
     st.subheader("🚨 التنبيهات الذكية")
     st.markdown(
         "اختار العملات اللي بتتابعها، وLi هيفحصها **كل دقيقة** طول ما المنصة مفتوحة. "
@@ -642,7 +643,7 @@ with tab_alerts:
         st.info("عشان التنبيهات توصلك على الموبايل وإنت مش فاتح التطبيق: شغّل **run_alerts.bat** وسيبه شغال. "
                 "هيبعت التنبيهات الذكية اللي فوق كمان (نفس العملات) على تليجرام/ntfy.")
 
-with tab1:
+if tab1:
     st.subheader("حلل أصل واحد")
     sym = st.selectbox("اختار الأصل", ALL_SYMBOLS, format_func=label)
     custom = st.text_input("أو اكتب رمز أي عملة رقمية", placeholder="مثلاً: SUI")
@@ -698,7 +699,7 @@ with tab1:
 
             analysis_panel()
 
-with tab2:
+if tab2:
     st.subheader("📈 السوق: أنهي أصول تستاهل المراقبة؟")
     st.caption("الأسعار دي لحظية من Binance وبتتحرك لوحدها. وتحتها تحليل Li لكل أصل.")
     components.html(market_board_html(watch, view_mode()), height=board_height(watch))
@@ -732,7 +733,7 @@ with tab2:
 
     market_table()
 
-with tab3:
+if tab3:
     st.subheader("صفقات شراء جاهزة بالأرقام")
     st.caption(f"محسوبة على رأس مال {capital:,.0f}$ وخسارة قصوى {risk}% في الصفقة.")
 
@@ -773,7 +774,7 @@ with tab3:
 
     setups_list()
 
-with tab5:
+if tab5:
     st.subheader("لو كنا مشينا على الأداة زمان، كانت هتعمل إيه؟")
     st.caption(
         "بنعيد تشغيل الأداة على البيانات القديمة ونحسب نسبة النجاح الحقيقية. "
@@ -814,7 +815,7 @@ with tab5:
                 "حتى لو نسبة النجاح أقل من 60%."
             )
 
-with tab4:
+if tab4:
     st.markdown(
         """
 **أسهل طريقة:** كلم Li في أول تبويب، واكتب زي ما بتتكلم: "حلل الذهب"، "فيه صفقات؟"، "نسبة نجاح البترول".

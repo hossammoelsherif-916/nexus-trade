@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 from .analyzer import Analysis, analyze
 from .assets import default_watchlist
+from .data import map_parallel
 from .confidence import Check, confidence
 from .ideas import AVOID, idea_from
 
@@ -101,12 +102,14 @@ def find_setups(
 ) -> tuple[list[Setup], list[str]]:
     symbols = symbols or default_watchlist()
     found, errors = [], []
-    for s in symbols:
+    for s, a, e in map_parallel(lambda x: analyze(x, timeframe), symbols):
         try:
-            st = build_setup(analyze(s, timeframe), capital, risk_pct)
+            if e is not None:
+                raise e
+            st = build_setup(a, capital, risk_pct)
             if st and st.confidence >= min_confidence:
                 found.append(st)
-        except Exception as e:  # noqa: BLE001
-            errors.append(f"{s}: {e}")
+        except Exception as e2:  # noqa: BLE001
+            errors.append(f"{s}: {e2}")
     found.sort(key=lambda x: (-x.confidence, -x.rr))
     return found, errors

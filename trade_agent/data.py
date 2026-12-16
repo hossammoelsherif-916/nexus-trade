@@ -1,5 +1,6 @@
 """جلب بيانات الشموع (Open/High/Low/Close/Volume)."""
 
+import threading
 import time
 
 import pandas as pd
@@ -33,16 +34,39 @@ def _from_yahoo(asset: Asset, timeframe: str) -> pd.DataFrame:
     return df
 
 
-def _from_binance(asset: Asset, timeframe: str, limit: int = 400) -> pd.DataFrame:
-    import ccxt
+SPOT_HOSTS = ("https://api.binance.com", "https://data-api.binance.vision")
 
-    ex = ccxt.binance({"enableRateLimit": True})
-    rows = ex.fetch_ohlcv(asset.source_symbol, timeframe=timeframe, limit=limit)
-    if not rows:
-        raise RuntimeError(f"مفيش بيانات لـ {asset.key} على Binance")
-    df = pd.DataFrame(rows, columns=["time", "open", "high", "low", "close", "volume"])
+
+def _get_json(url: str, timeout: float = 10):
+    import json
+    import urllib.request
+
+    req = urllib.request.Request(url, headers={"User-Agent": "nexus-trade"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.load(r)
+
+
+def _rows_to_df(rows: list) -> pd.DataFrame:
+    df = pd.DataFrame([row[:6] for row in rows], columns=["time", "open", "high", "low", "close", "volume"])
+    df[["open", "high", "low", "close", "volume"]] = df[["open", "high", "low", "close", "volume"]].astype(float)
     df["time"] = pd.to_datetime(df["time"], unit="ms", utc=True)
     return df.set_index("time")
+
+
+def _from_binance(asset: Asset, timeframe: str, limit: int = 400) -> pd.DataFrame:
+    """شموع Binance Spot مباشرة من الـ REST (طلب واحد خفيف).
+    قبل كده كنا بنستخدم ccxt، وده كان بينزّل قايمة كل أسواق Binance (ميجات) مع كل طلب: أكبر سبب للبطء."""
+    pair = asset.source_symbol.replace("/", "")
+    last = None
+    for host in SPOT_HOSTS:
+        try:
+            rows = _get_json(f"{host}/api/v3/klines?symbol={pair}&interval={timeframe}&limit={limit}")
+            if rows:
+                return _rows_to_df(rows)
+            last = RuntimeError(f"مفيش بيانات لـ {asset.key} على Binance")
+        except Exception as e:  # noqa: BLE001 - نجرب السيرفر التاني
+            last = e
+    raise last or RuntimeError(f"مفيش بيانات لـ {asset.key} على Binance")
 
 
 FAPI = "https://fapi.binance.com/fapi/v1/klines"
@@ -50,18 +74,10 @@ FAPI = "https://fapi.binance.com/fapi/v1/klines"
 
 def _from_binance_futures(symbol: str, timeframe: str, limit: int = 400) -> pd.DataFrame:
     """الذهب/الفضة/البترول لحظي من عقود Binance الدائمة (مصدر سعر بس)."""
-    import json
-    import urllib.request
-
-    url = f"{FAPI}?symbol={symbol}&interval={timeframe}&limit={limit}"
-    with urllib.request.urlopen(url, timeout=15) as r:
-        rows = json.load(r)
+    rows = _get_json(f"{FAPI}?symbol={symbol}&interval={timeframe}&limit={limit}", timeout=15)
     if not rows:
         raise RuntimeError(f"مفيش بيانات لـ {symbol}")
-    df = pd.DataFrame([row[:6] for row in rows], columns=["time", "open", "high", "low", "close", "volume"])
-    df[["open", "high", "low", "close", "volume"]] = df[["open", "high", "low", "close", "volume"]].astype(float)
-    df["time"] = pd.to_datetime(df["time"], unit="ms", utc=True)
-    return df.set_index("time")
+    return _rows_to_df(rows)
 
 
 def _crypto_fallback(asset: Asset, timeframe: str) -> pd.DataFrame:
@@ -93,6 +109,10 @@ def _fetch(asset: Asset, timeframe: str) -> pd.DataFrame:
         return _crypto_fallback(asset, timeframe)
 
 
+_locks: dict[tuple[str, str], "threading.Lock"] = {}
+_locks_guard = threading.Lock()
+
+
 def get_candles(asset: Asset, timeframe: str = "1d") -> pd.DataFrame:
     """أسعار حقيقية من السوق. آخر شمعة هي الشمعة الحالية (لسه بتتحرك)."""
     if timeframe not in TIMEFRAMES:
@@ -101,6 +121,29 @@ def get_candles(asset: Asset, timeframe: str = "1d") -> pd.DataFrame:
     hit = _cache.get(key)
     if hit and time.time() - hit[0] < CACHE_SECONDS:
         return hit[1]
-    df = _fetch(asset, timeframe)
-    _cache[key] = (time.time(), df)
+    with _locks_guard:
+        lock = _locks.setdefault(key, threading.Lock())
+    with lock:  # لو كذا جزء طلب نفس الشموع في نفس الوقت: طلب واحد بس للسيرفر
+        hit = _cache.get(key)
+        if hit and time.time() - hit[0] < CACHE_SECONDS:
+            return hit[1]
+        df = _fetch(asset, timeframe)
+        _cache[key] = (time.time(), df)
     return df
+
+
+def map_parallel(fn, items: list, workers: int = 8) -> list:
+    """شغّل fn على كل عنصر بالتوازي (طلبات الشبكة بتستنى، فالتوازي بيوفر وقت كبير).
+    بيرجع [(item, result, error)] بنفس الترتيب."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    def one(x):
+        try:
+            return x, fn(x), None
+        except Exception as e:  # noqa: BLE001
+            return x, None, e
+
+    if len(items) <= 1:
+        return [one(x) for x in items]
+    with ThreadPoolExecutor(max_workers=min(workers, len(items))) as ex:
+        return list(ex.map(one, items))

@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from . import portfolio as pfm
 from .analyzer import Analysis, analyze
 from .assets import resolve
-from .data import get_candles
+from .data import get_candles, map_parallel
 from .ideas import AVOID, BUY, WAIT, WATCH, idea_from
 from .jarvis import OLLAMA_URL, find_symbols
 from .setups import build_setup
@@ -106,8 +106,7 @@ def price_now(symbol: str) -> float | None:
 
 def prices_for(symbols: list[str]) -> dict[str, float]:
     out = {}
-    for s in symbols:
-        p = price_now(s)
+    for s, p, _e in map_parallel(price_now, list(symbols)):
         if p:
             out[s] = p
     return out

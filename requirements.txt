@@ -1,6 +1,5 @@
 pandas>=2.0
 yfinance>=0.2.40
-ccxt>=4.0
 streamlit>=1.37
 plotly>=5.18
 anthropic>=2.20
