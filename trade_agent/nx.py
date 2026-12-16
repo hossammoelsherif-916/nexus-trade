@@ -386,6 +386,13 @@ def main() -> int:
             else:
                 print("تليجرام: افتح البوت وابعتله /start عشان نعرف نبعتلك.")
         dest["telegram_chat_id"] = chat
+    hello = seen.pop("_ntfy", "")
+    if dest["ntfy_topic"] and hello != dest["ntfy_topic"]:
+        # أول مرة على قناة ntfy دي: رسالة ترحيب عشان تعرف إن الإشعارات شغالة
+        with contextlib.suppress(Exception):
+            notify(dict(dest, telegram_token=""), "✅ NEXUS_TRADE متوصل. هيجيلك هنا قرار واحد في سطر: "
+                   "★ وقت شراء · ▼ لو معاك بيع · استنى.", level="good", short=True)
+            hello = dest["ntfy_topic"]
     signals, errors = scan(cfg)
     new = fresh(signals, seen, int(cfg["cooldown_min"]))
     print(f"NX scan: {len(signals)} إشارة قوية · جديدة {len(new)} · أخطاء {len(errors)}")
@@ -417,6 +424,8 @@ def main() -> int:
     keep = {k: v for k, v in seen.items() if isinstance(v, (int, float)) and v > cutoff}
     if chat:
         keep["_chat"] = chat
+    if hello:
+        keep["_ntfy"] = hello
     state_path.write_text(json.dumps(keep), encoding="utf-8")
     return 0
 
