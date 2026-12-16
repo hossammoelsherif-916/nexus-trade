@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 import urllib.request
@@ -387,12 +388,14 @@ def main() -> int:
                 print("تليجرام: افتح البوت وابعتله /start عشان نعرف نبعتلك.")
         dest["telegram_chat_id"] = chat
     hello = seen.pop("_ntfy", "")
-    if dest["ntfy_topic"] and hello != dest["ntfy_topic"]:
+    # بنحفظ بصمة القناة بس (مش اسمها) عشان اسمها يفضل سري
+    topic_id = hashlib.sha256(dest["ntfy_topic"].encode()).hexdigest()[:16] if dest["ntfy_topic"] else ""
+    if topic_id and hello != topic_id:
         # أول مرة على قناة ntfy دي: رسالة ترحيب عشان تعرف إن الإشعارات شغالة
         with contextlib.suppress(Exception):
             notify(dict(dest, telegram_token=""), "✅ NEXUS_TRADE متوصل. هيجيلك هنا قرار واحد في سطر: "
                    "★ وقت شراء · ▼ لو معاك بيع · استنى.", level="good", short=True)
-            hello = dest["ntfy_topic"]
+            hello = topic_id
     signals, errors = scan(cfg)
     new = fresh(signals, seen, int(cfg["cooldown_min"]))
     print(f"NX scan: {len(signals)} إشارة قوية · جديدة {len(new)} · أخطاء {len(errors)}")

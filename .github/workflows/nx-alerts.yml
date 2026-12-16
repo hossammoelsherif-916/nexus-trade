@@ -38,8 +38,8 @@ jobs:
         env:
           NX_TELEGRAM_TOKEN: ${{ secrets.NX_TELEGRAM_TOKEN }}
           NX_TELEGRAM_CHAT_ID: ${{ secrets.NX_TELEGRAM_CHAT_ID }}
-          # قناة ntfy: الإشعار بيوصل على تطبيق ntfy في الفون من غير ما تعمل بوت
-          NX_NTFY_TOPIC: ${{ secrets.NX_NTFY_TOPIC || vars.NX_NTFY_TOPIC || 'nexus-trade-qilwqef5ne' }}
+          # قناة ntfy السرية: بتتحط في Secrets بس (مش في الكود) عشان الريبو عام
+          NX_NTFY_TOPIC: ${{ secrets.NX_NTFY_TOPIC }}
           NX_WATCH: ${{ vars.NX_WATCH }}
           NX_MIN_CONF: ${{ vars.NX_MIN_CONF }}
         run: python -m trade_agent.nx
