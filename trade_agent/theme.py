@@ -55,6 +55,18 @@ h1,h2,h3,h4,h5{color:var(--txt);font-weight:700;}
 [data-testid="stChatMessage"]{background:var(--panel);border:1px solid var(--line);border-radius:12px;}
 iframe{border-radius:10px;}
 .nx-up{color:var(--up);font-weight:700;} .nx-down{color:var(--down);font-weight:700;}
+/* الفون: مساحة أكتر للشارت وأزرار أكبر للصباع */
+@media (max-width:700px){
+  .block-container{padding:.3rem .2rem 3rem !important;}
+  .nx-top{padding:8px 10px;border-radius:0;}
+  .nx-brand .t{display:none;}
+  .stTabs [data-baseweb="tab-list"]{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;}
+  .stTabs [data-baseweb="tab"]{height:44px;padding:0 12px;font-size:15px;flex:0 0 auto;}
+  .stButton>button,.stFormSubmitButton>button,[data-baseweb="select"]>div{min-height:44px;font-size:15px;}
+  input,textarea{font-size:16px !important;}
+  iframe[title="st.iframe"],.stIFrame iframe,iframe{border-radius:0;border-left:none;border-right:none;}
+  [data-testid="stHorizontalBlock"]{gap:.4rem;}
+}
 </style>
 """
 

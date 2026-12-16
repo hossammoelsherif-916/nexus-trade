@@ -202,6 +202,8 @@ smart_watch()
 
 # الشاشة الرئيسية: نفس شكل النسخة الخفيفة بالظبط (لوجو، شريط أسعار، كل الأسواق، شارت لايف، تحليل Li)
 components.iframe(WEB_URL, height=1010, scrolling=True)
+st.markdown(f'<div style="text-align:center;margin:4px 0 8px"><a href="{WEB_URL}" target="_blank" style="color:#F0B90B;font-weight:700">📱 على الفون: افتح المنصة في صفحة كاملة</a> <span style="color:#848E9C;font-size:12px">(ومن قائمة المتصفح اختار "أضف للشاشة الرئيسية")</span></div>',
+            unsafe_allow_html=True)
 st.markdown('<div class="nx-tools">🧰 أدوات Li المتقدمة: الشات، التحليل الكامل، الصفقات، الاختبار التاريخي والتنبيهات</div>',
             unsafe_allow_html=True)
 

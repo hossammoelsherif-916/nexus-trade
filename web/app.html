@@ -75,6 +75,22 @@ footer{padding:10px 14px 30px;color:var(--muted);font-size:12px;text-align:cente
 .pro-only{} .beg .pro-only{display:none} .beg-only{display:none} .beg .beg-only{display:block}
 @media (max-width:1100px){main{grid-template-columns:1fr} #mk{height:430px} #chart{height:700px} .l2 #grid,.l4 #grid{grid-template-columns:1fr}}
 @media (max-width:520px){.brand .t{display:none} .brand .w b{font-size:18px;letter-spacing:4px}}
+/* ===== الفون: الشارت أول حاجة وبياخد الشاشة، بعده التحليل، وبعدين الأسواق. أزرار كبيرة للصباع ===== */
+@media (max-width:700px){
+  header{padding:8px 10px;gap:8px} .brand svg{width:32px;height:34px} .sp{display:none}
+  #lays{display:none}
+  .seg{overflow-x:auto;scrollbar-width:none;max-width:100%} .seg::-webkit-scrollbar{display:none}
+  .seg button{min-height:40px;min-width:44px;font-size:14px;padding:8px 12px;flex:0 0 auto}
+  #tfs{order:5;flex-basis:100%}
+  main{padding:6px 0;gap:8px}
+  .card{border-radius:0;border-left:none;border-right:none}
+  #chc{order:-2} #anc{order:-1} #mkc{order:1}
+  #chart{height:calc(100svh - 112px);min-height:520px}
+  #mk{height:60vh} .row{padding:11px 12px} .mkt button{padding:8px 11px;font-size:14px} #q{font-size:16px;padding:10px 12px}
+  #an{font-size:15px} .in2 input{font-size:16px;padding:9px}
+  .nxr{padding:11px 12px;font-size:14px} .nxbar button{padding:7px 10px;font-size:13px}
+  #toast{left:8px;right:8px;bottom:10px;max-width:none}
+}
 </style></head>
 <body>
 <header>
@@ -91,8 +107,8 @@ footer{padding:10px 14px 30px;color:var(--muted);font-size:12px;text-align:cente
     <input id="q" placeholder="🔍 دوّر على أي عملة… (مثلاً PEPE)" autocomplete="off">
     <div class="hd"><span>الزوج / الحجم</span><span>السعر</span><span>تغيّر 24س</span></div>
     <div id="mk"></div><div id="cnt"></div></section>
-  <section class="card"><div id="grid"><iframe id="chart" title="chart"></iframe></div></section>
-  <div class="col">
+  <section class="card" id="chc"><div id="grid"><iframe id="chart" title="chart"></iframe></div></section>
+  <div class="col" id="anc">
   <section class="card"><h3>تحليل Li <small id="upd">…</small></h3><div id="an">بحلل…</div></section>
   <section class="card"><h3>🔥 ماسح NX <small id="nxu">أقوى فرص السوق</small></h3>
     <div class="nxbar"><button data-x="all" class="a">الكل</button><button data-x="buy">★ شراء</button><button data-x="sell">▼ بيع</button>
