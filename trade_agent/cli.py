@@ -5,6 +5,7 @@
     python -m trade_agent setups --capital 500 --risk 1
     python -m trade_agent backtest GOLD BTC
     python -m trade_agent --tf 1h scan        (ماسح NX: فرص شراء/بيع قوية في السوق كله)
+    python -m trade_agent bot                 (بوت تليجرام: اختار العملة بالزراير وخد إشارة NX)
 """
 
 import argparse
@@ -42,7 +43,12 @@ def main(argv: list[str] | None = None) -> int:
     sc.add_argument("--top", type=int, default=100)
     sc.add_argument("--min-confidence", type=int, default=70)
     sc.add_argument("--send", action="store_true", help="ابعتها على تليجرام/ntfy من alerts_config.json")
+    sub.add_parser("bot", help="بوت تليجرام NEXUS TRADE (زراير + إشارات NX + مراقبة)")
     args = p.parse_args(argv)
+
+    if args.cmd == "bot":
+        from .telegram_bot import main as bot_main
+        return bot_main()
 
     if args.cmd == "scan":
         from . import nx
