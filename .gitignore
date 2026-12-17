@@ -13,3 +13,5 @@ web/dist/
 static/*.png
 .nx_state.json
 nexus_auth.json
+telegram_bot_state.json
+telegram_bot_state.tmp
